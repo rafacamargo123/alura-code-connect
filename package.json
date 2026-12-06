@@ -1,0 +1,18 @@
+{
+  "name": "code-connect",
+  "private": true,
+  "scripts": {
+    "dev": "pnpm --parallel --filter web --filter api run \"/^(dev|start:dev)$/\"",
+    "web:dev": "pnpm --filter web dev",
+    "web:build": "pnpm --filter web build",
+    "web:lint": "pnpm --filter web lint",
+    "web:preview": "pnpm --filter web preview",
+    "api:dev": "pnpm --filter api start:dev",
+    "api:build": "pnpm --filter api build",
+    "api:start": "pnpm --filter api start",
+    "api:lint": "pnpm --filter api lint",
+    "api:test": "pnpm --filter api test",
+    "build": "pnpm -r build",
+    "lint": "pnpm -r lint"
+  }
+}

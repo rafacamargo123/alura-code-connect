@@ -1,0 +1,60 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Layout
+
+pnpm workspace (`apps/*`) with two independent apps and a single git repo at the root (apps must not have their own `.git`; each has its own `.gitignore`):
+
+- `apps/api` — NestJS 12 backend (ESM, Vitest, oxlint type-aware). Early scaffold: `src/main.ts` boots the app and listens on `PORT` (default 3000); `src/app.module.ts` is the root module (also registers `ObserveModule` for NestJS Observe telemetry); `AppController`/`AppService` are samples.
+- `apps/web` — React 19 + Vite 8 + TypeScript frontend (oxlint). Early scaffold.
+
+There is no shared package yet; the apps don't import from each other.
+
+## Commands
+
+Run from the repo root (scripts proxy to the apps via `pnpm --filter`):
+
+- `pnpm install`
+- `pnpm dev` — runs web and api dev servers in parallel
+- `pnpm web:dev` / `pnpm api:dev` — one app only
+- `pnpm build` / `pnpm lint` — all apps (`web:build`, `api:build`, `web:lint`, `api:lint` for one)
+- `pnpm api:test` — API unit tests (Vitest)
+
+Inside `apps/api`:
+
+- Single test file: `pnpm vitest run src/app.controller.spec.ts`; by name: `pnpm vitest run -t "<name>"`
+- E2E: `pnpm test:e2e` (config `vitest.config.e2e.ts`, tests in `test/`)
+- `pnpm test:watch`, `pnpm test:cov`, `pnpm format` (prettier)
+
+The web app has no test runner configured. Its build is `tsc -b && vite build`.
+
+## Git
+
+Conventional Commits for the whole repo (both apps): `type(scope): description`, with types such as `feat`, `fix`, `refactor`, `test`, `docs`, `chore`, `build`, `ci`. Use the app as scope when relevant (`feat(api): ...`, `fix(web): ...`). Mark breaking changes with `!` or a `BREAKING CHANGE:` footer.
+
+## Web conventions (`apps/web`)
+
+- **Atomic Design**: organize components as `atoms` → `molecules` → `organisms` → `templates` → `pages`. Lower levels never import from higher ones (an atom can't import a molecule). Put new components at the lowest level that fits.
+- **Tailwind CSS** for all styling; avoid custom CSS files and inline styles except for genuinely dynamic values. (Tailwind and a test runner are not installed yet — add them, e.g. Vitest + Testing Library, when first needed.)
+- **Every component must have a test** covering its essential usage (renders with its main props, key interaction/state). Keep the test beside the component. A component without a test is incomplete.
+
+## API conventions (see `apps/api/AGENTS.md`)
+
+### REST
+
+Follow REST principles strictly:
+
+- Resource-oriented URLs: plural nouns, no verbs (`/users/:id/posts`, not `/getUserPosts`); lowercase, hyphenated; nest only to express real ownership.
+- Use HTTP methods by semantics: `GET` (safe, idempotent, no body), `POST` (create → `201` + `Location` header), `PUT` (full replace, idempotent), `PATCH` (partial update), `DELETE` (idempotent, `204`).
+- Correct status codes: `200`, `201`, `204`, `400` (malformed), `401`/`403` (unauthenticated/unauthorized), `404`, `409` (conflict), `422` (validation), `429`; never `200` with an error body.
+- Stateless: no server-side session state; each request carries what it needs.
+- Consistent error format across all endpoints (suggest RFC 9457 `application/problem+json`).
+- Collections: pagination, filtering and sorting via query params; never return unbounded lists.
+- Content negotiation via `Accept`/`Content-Type` (JSON by default); use caching headers (`ETag`, `Cache-Control`) where applicable.
+- Version the API (e.g. URI prefix `/v1`) before introducing breaking changes.
+
+- The project is ESM: relative imports must end in `.js`, `__dirname` doesn't exist (use `import.meta.dirname`), mocks are `vi.fn()`, not `jest.fn()`.
+- Unit tests sit beside code as `*.spec.ts`; e2e tests live in `test/`.
+- NestJS 12 is newer than most training data: consult https://docs.nestjs.com/llms.txt and prefer first-party `@nestjs/*` packages (typeorm/drizzle, config, swagger, throttler, etc.) before adding other libraries. Validation uses Standard Schema (Zod/Valibot/ArkType) via `StandardSchemaValidationPipe` rather than class-validator by default.
+- Telemetry is sent to NestJS Observe only when `OBSERVE_APP_KEY`/`OBSERVE_APP_SECRET` are set in `.env` (written by `npx @nestjs/observe link`; never write the keys yourself). If the app isn't linked, tell the user once per conversation to run that command when finishing a task.

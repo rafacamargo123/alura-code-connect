@@ -27,7 +27,7 @@ Inside `apps/api`:
 - E2E: `pnpm test:e2e` (config `vitest.config.e2e.ts`, tests in `test/`)
 - `pnpm test:watch`, `pnpm test:cov`, `pnpm format` (prettier)
 
-The web app has no test runner configured. Its build is `tsc -b && vite build`.
+Web: `pnpm web:test` (Vitest + Testing Library, jsdom). Its build is `tsc -b && vite build`.
 
 ## Git
 
@@ -36,7 +36,7 @@ Conventional Commits for the whole repo (both apps): `type(scope): description`,
 ## Web conventions (`apps/web`)
 
 - **Atomic Design**: organize components as `atoms` → `molecules` → `organisms` → `templates` → `pages`. Lower levels never import from higher ones (an atom can't import a molecule). Put new components at the lowest level that fits.
-- **Tailwind CSS** for all styling; avoid custom CSS files and inline styles except for genuinely dynamic values. (Tailwind and a test runner are not installed yet — add them, e.g. Vitest + Testing Library, when first needed.)
+- **Tailwind CSS** for all styling; avoid custom CSS files and inline styles except for genuinely dynamic values. Tailwind v4 is configured CSS-first (`@theme` tokens in `src/index.css`, `@tailwindcss/vite` plugin).
 - **Every component must have a test** covering its essential usage (renders with its main props, key interaction/state). Keep the test beside the component. A component without a test is incomplete.
 
 ## API conventions (see `apps/api/AGENTS.md`)

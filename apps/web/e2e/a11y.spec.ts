@@ -11,6 +11,7 @@ const pages = [
   // Feed e detalhes são públicos; a API é simulada no navegador (ver support/mockApi.ts).
   { name: 'Feed', path: '/' },
   { name: 'Detalhes do post', path: firstPostPath },
+  { name: 'Sobre nós', path: '/sobre-nos' },
 ]
 
 const viewports = [

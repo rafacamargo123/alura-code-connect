@@ -33,6 +33,14 @@ describe('SideMenu', () => {
     expect(screen.getByRole('link', { name: 'Feed' })).toHaveAttribute('aria-current', 'page')
     expect(screen.getByRole('link', { name: 'Code Connect' })).toHaveAttribute('href', '/')
     expect(screen.getByRole('button', { name: 'Perfil' })).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'Sobre nós' })).toBeDisabled()
+    expect(screen.getByRole('link', { name: 'Sobre nós' })).not.toHaveAttribute('aria-current')
+  })
+
+  it('links to the about page and marks it as current there', () => {
+    renderWithProviders(<SideMenu />, { route: '/sobre-nos' })
+    const about = screen.getByRole('link', { name: 'Sobre nós' })
+    expect(about).toHaveAttribute('href', '/sobre-nos')
+    expect(about).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('link', { name: 'Feed' })).not.toHaveAttribute('aria-current')
   })
 })

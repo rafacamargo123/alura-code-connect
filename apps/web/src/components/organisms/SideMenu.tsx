@@ -33,7 +33,7 @@ export function SideMenu() {
         <NavItem icon="account" disabled>
           Perfil
         </NavItem>
-        <NavItem icon="info" disabled>
+        <NavItem icon="info" to="/sobre-nos" active={pathname === '/sobre-nos'}>
           Sobre nós
         </NavItem>
         {status === 'authenticated' && (

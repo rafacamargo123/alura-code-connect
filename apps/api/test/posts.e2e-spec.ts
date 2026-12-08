@@ -3,9 +3,11 @@ import { INestApplication } from '@nestjs/common';
 import { PasswordHasher } from '@nestjs/authentication';
 import { getDrizzleToken } from '@nestjs/drizzle';
 import { InMemoryDisk, StorageDisk } from '@nestjs/storage';
+import sharp from 'sharp';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { AppModule } from './../src/app.module.js';
+import { ImageProcessor } from './../src/images/image-processor.service.js';
 import { configureApp } from './../src/setup-app.js';
 import { createTestDb } from './support/test-db.js';
 
@@ -282,7 +284,7 @@ describe('Posts (e2e)', () => {
         .attach('file', PNG, { filename: 'a.png', contentType: 'image/png' })
         .expect(201);
 
-      expect(res.body.key).toMatch(/^posts\/[\w-]+\.png$/);
+      expect(res.body.key).toMatch(/^posts\/[\w-]+\.webp$/);
       expect(res.body.url).toBe(`http://files.test/bucket/${res.body.key}`);
       expect(res.headers.location).toBe(res.body.url);
       expect(disk.keys()).toContain(res.body.key);
@@ -293,6 +295,49 @@ describe('Posts (e2e)', () => {
         thumbnailKey: res.body.key,
       });
       expect(post.body.thumbnailUrl).toBe(res.body.url);
+    });
+
+    it('serves the raw upload first, then replaces it with a resized WebP at the same key', async () => {
+      const token = await signUp('julio');
+      const big = await sharp({
+        create: {
+          width: 3000,
+          height: 2000,
+          channels: 3,
+          background: { r: 200, g: 30, b: 30 },
+        },
+      })
+        .png()
+        .toBuffer();
+
+      const res = await http()
+        .post('/v1/images')
+        .auth(token, { type: 'bearer' })
+        .attach('file', big, { filename: 'big.png', contentType: 'image/png' })
+        .expect(201);
+
+      await app.get(ImageProcessor).idle();
+
+      const stored = await disk.getBuffer(res.body.key);
+      const meta = await sharp(stored).metadata();
+      expect(meta.format).toBe('webp');
+      expect(meta.width).toBe(1280);
+      expect(meta.height).toBe(720);
+      expect(stored.length).toBeLessThan(big.length);
+    });
+
+    it('rejects files whose bytes are not an image even if the type says so', async () => {
+      const token = await signUp('julio');
+
+      await http()
+        .post('/v1/images')
+        .auth(token, { type: 'bearer' })
+        .attach('file', Buffer.from('not an image'), {
+          filename: 'a.png',
+          contentType: 'image/png',
+        })
+        .expect(422);
+      expect(disk.keys()).toHaveLength(0);
     });
 
     it('rejects other file types and anonymous uploads', async () => {

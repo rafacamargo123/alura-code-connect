@@ -5,6 +5,7 @@ import {
   ParseFilePipe,
   Post,
   Res,
+  UnprocessableEntityException,
   UploadedFile,
   UseInterceptors,
 } from '@nestjs/common';
@@ -23,21 +24,19 @@ import { randomUUID } from 'node:crypto';
 import type { Response } from 'express';
 import { z } from 'zod';
 import { problemDetailsSchema } from '../common/problem-details.js';
+import { ImageProcessor } from './image-processor.service.js';
 
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
-
-const EXTENSIONS: Record<string, string> = {
-  'image/png': 'png',
-  'image/jpeg': 'jpg',
-  'image/webp': 'webp',
-};
 
 const imageResponseSchema = z.object({ key: z.string(), url: z.string() });
 
 @ApiTags('images')
 @Controller('images')
 export class ImagesController {
-  constructor(private readonly disk: StorageDisk) {}
+  constructor(
+    private readonly disk: StorageDisk,
+    private readonly processor: ImageProcessor,
+  ) {}
 
   @Post()
   @ApiBearerAuth()
@@ -50,7 +49,8 @@ export class ImagesController {
   })
   @ApiCreatedResponse({
     description:
-      'Image stored. `Location` is its public URL; use `key` as `thumbnailKey` when creating a post.',
+      'Image stored. `Location` is its public URL; use `key` as `thumbnailKey` when creating a post. ' +
+      'The URL serves the original upload at first; shortly after, the same URL serves a cropped (max 1280x720), compressed WebP.',
     standardSchema: imageResponseSchema,
   })
   @ApiUnauthorizedResponse({ standardSchema: problemDetailsSchema })
@@ -74,8 +74,18 @@ export class ImagesController {
     file: Express.Multer.File,
     @Res({ passthrough: true }) res: Response,
   ): Promise<z.infer<typeof imageResponseSchema>> {
-    const key = `posts/${randomUUID()}.${EXTENSIONS[file.mimetype] ?? 'bin'}`;
-    await this.disk.put(key, file.buffer, { contentType: file.mimetype });
+    const mimeType = await this.processor.detectMimeType(file.buffer);
+    if (!mimeType) {
+      throw new UnprocessableEntityException(
+        'File is not a valid PNG, JPEG or WebP image',
+      );
+    }
+
+    // The key is final from the start: the raw upload is served from it until the
+    // background job replaces the object with the optimized WebP.
+    const key = `posts/${randomUUID()}.webp`;
+    await this.disk.put(key, file.buffer, { contentType: mimeType });
+    this.processor.enqueue(key, file.buffer);
     const url = this.disk.url(key);
     res.setHeader('Location', url);
     return { key, url };

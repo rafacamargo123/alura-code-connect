@@ -96,14 +96,23 @@ describe('Posts (e2e)', () => {
       expect(detail.body.code).toBe('const a = 1');
 
       await http().put(`/v1/posts/${id}/like`).expect(401);
-      await http().post(`/v1/posts/${id}/comments`).send({ body: 'oi' }).expect(401);
-      await http().post('/v1/posts').send({ title: 'x', description: 'y' }).expect(401);
+      await http()
+        .post(`/v1/posts/${id}/comments`)
+        .send({ body: 'oi' })
+        .expect(401);
+      await http()
+        .post('/v1/posts')
+        .send({ title: 'x', description: 'y' })
+        .expect(401);
       await http().get(`/v1/posts/${id}/comments`).expect(200);
     });
 
     it('can count a share', async () => {
       const token = await signUp('julio');
-      const { body } = await createPost(token, { title: 'A', description: 'B' });
+      const { body } = await createPost(token, {
+        title: 'A',
+        description: 'B',
+      });
 
       await http().post(`/v1/posts/${body.id}/shares`).expect(204);
       await http().post(`/v1/posts/${body.id}/shares`).expect(204);
@@ -158,23 +167,49 @@ describe('Posts (e2e)', () => {
         .auth(other, { type: 'bearer' })
         .expect(204);
 
-      const search = await http().get('/v1/posts').query({ q: 'deslizante' }).expect(200);
-      expect(search.body.data.map((p: { title: string }) => p.title)).toEqual(['Slider']);
+      const search = await http()
+        .get('/v1/posts')
+        .query({ q: 'deslizante' })
+        .expect(200);
+      expect(search.body.data.map((p: { title: string }) => p.title)).toEqual([
+        'Slider',
+      ]);
 
-      const byTag = await http().get('/v1/posts').query({ tags: 'react' }).expect(200);
-      expect(byTag.body.data.map((p: { title: string }) => p.title)).toEqual(['Calendário']);
+      const byTag = await http()
+        .get('/v1/posts')
+        .query({ tags: 'react' })
+        .expect(200);
+      expect(byTag.body.data.map((p: { title: string }) => p.title)).toEqual([
+        'Calendário',
+      ]);
 
-      const popular = await http().get('/v1/posts').query({ sort: 'popular' }).expect(200);
+      const popular = await http()
+        .get('/v1/posts')
+        .query({ sort: 'popular' })
+        .expect(200);
       expect(popular.body.data[0].title).toBe('Slider');
-      expect(popular.body.meta).toEqual({ page: 1, limit: 12, total: 2, totalPages: 1 });
+      expect(popular.body.meta).toEqual({
+        page: 1,
+        limit: 12,
+        total: 2,
+        totalPages: 1,
+      });
 
       await http().get('/v1/posts').query({ limit: 500 }).expect(422);
     });
 
     it('lists popular tags', async () => {
       const token = await signUp('julio');
-      await createPost(token, { title: 'A', description: 'B', tags: ['React'] });
-      await createPost(token, { title: 'C', description: 'D', tags: ['React', 'CSS'] });
+      await createPost(token, {
+        title: 'A',
+        description: 'B',
+        tags: ['React'],
+      });
+      await createPost(token, {
+        title: 'C',
+        description: 'D',
+        tags: ['React', 'CSS'],
+      });
 
       const res = await http().get('/v1/tags').query({ limit: 1 }).expect(200);
 
@@ -185,7 +220,10 @@ describe('Posts (e2e)', () => {
   describe('likes', () => {
     it('toggles idempotently and reports likedByMe to the signed-in user', async () => {
       const token = await signUp('julio');
-      const { body } = await createPost(token, { title: 'A', description: 'B' });
+      const { body } = await createPost(token, {
+        title: 'A',
+        description: 'B',
+      });
       const url = `/v1/posts/${body.id}/like`;
 
       await http().put(url).auth(token, { type: 'bearer' }).expect(204);
@@ -219,7 +257,10 @@ describe('Posts (e2e)', () => {
     it('creates comments and one level of replies', async () => {
       const token = await signUp('julio');
       const other = await signUp('marcia');
-      const { body: post } = await createPost(token, { title: 'A', description: 'B' });
+      const { body: post } = await createPost(token, {
+        title: 'A',
+        description: 'B',
+      });
       const url = `/v1/posts/${post.id}/comments`;
 
       const top = await http()
@@ -248,8 +289,14 @@ describe('Posts (e2e)', () => {
 
     it('rejects replies to replies and parents from another post', async () => {
       const token = await signUp('julio');
-      const { body: a } = await createPost(token, { title: 'A', description: 'B' });
-      const { body: b } = await createPost(token, { title: 'C', description: 'D' });
+      const { body: a } = await createPost(token, {
+        title: 'A',
+        description: 'B',
+      });
+      const { body: b } = await createPost(token, {
+        title: 'C',
+        description: 'D',
+      });
       const top = await http()
         .post(`/v1/posts/${a.id}/comments`)
         .auth(token, { type: 'bearer' })

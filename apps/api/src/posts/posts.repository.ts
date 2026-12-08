@@ -1,16 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import { and, desc, eq, inArray, sql, type SQL } from 'drizzle-orm';
-import {
-  postLikes,
-  postTags,
-  posts,
-  tags,
-  users,
-} from '../database/schema.js';
+import { postLikes, postTags, posts, tags, users } from '../database/schema.js';
 import { offsetOf } from '../common/pagination.js';
 import type { Database } from '../users/users.repository.js';
-import { slugify, type CreatePostInput, type ListPostsQuery } from './posts.schemas.js';
+import {
+  slugify,
+  type CreatePostInput,
+  type ListPostsQuery,
+} from './posts.schemas.js';
 
 export interface PostRow {
   id: string;
@@ -170,7 +168,9 @@ export class PostsRepository {
   }
 
   private async withTags(
-    rows: Awaited<ReturnType<ReturnType<PostsRepository['baseSelect']>['limit']>>,
+    rows: Awaited<
+      ReturnType<ReturnType<PostsRepository['baseSelect']>['limit']>
+    >,
   ): Promise<PostRow[]> {
     if (rows.length === 0) return [];
     const tagRows = await this.db

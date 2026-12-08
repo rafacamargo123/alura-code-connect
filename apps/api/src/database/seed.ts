@@ -10,14 +10,7 @@ import { fakerPT_BR as faker } from '@faker-js/faker';
 import { S3Disk } from '@nestjs/storage';
 import { like } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/node-postgres';
-import {
-  comments,
-  postLikes,
-  postTags,
-  posts,
-  tags,
-  users,
-} from './schema.js';
+import { comments, postLikes, postTags, posts, tags, users } from './schema.js';
 import { slugify } from '../posts/posts.schemas.js';
 
 if (process.env.NODE_ENV === 'production') {
@@ -35,7 +28,14 @@ const SEED_PASSWORD = 'codeconnect123';
 const POST_COUNT = 40;
 const THUMBNAIL_COUNT = 6;
 
-const AUTHORS = ['julio', 'marcia', 'gabriel_luz', 'marcela.lins', 'ana', 'rafael'];
+const AUTHORS = [
+  'julio',
+  'marcia',
+  'gabriel_luz',
+  'marcela.lins',
+  'ana',
+  'rafael',
+];
 
 const TAGS = [
   'React',
@@ -63,7 +63,13 @@ const SUBJECTS = [
   'Lista de tarefas',
 ];
 
-const VARIATIONS = ['em React', 'responsivo', 'acessível', 'com animações', 'minimalista'];
+const VARIATIONS = [
+  'em React',
+  'responsivo',
+  'acessível',
+  'com animações',
+  'minimalista',
+];
 
 const SNIPPETS = [
   `const pluckDeep = key => obj => key.split('.').reduce((accum, key) => accum[key], obj)
@@ -191,7 +197,10 @@ async function main() {
       .insert(postTags)
       .values(postTagIds.map((t) => ({ postId, tagId: t.id })));
 
-    const likers = faker.helpers.arrayElements(authors, { min: 0, max: authors.length });
+    const likers = faker.helpers.arrayElements(authors, {
+      min: 0,
+      max: authors.length,
+    });
     if (likers.length > 0) {
       await db
         .insert(postLikes)

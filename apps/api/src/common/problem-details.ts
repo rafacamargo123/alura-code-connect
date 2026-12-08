@@ -64,7 +64,11 @@ export class ProblemDetailsFilter implements ExceptionFilter {
 }
 
 function base(status: number): ProblemDetails {
-  return { type: 'about:blank', title: STATUS_CODES[status] ?? 'Error', status };
+  return {
+    type: 'about:blank',
+    title: STATUS_CODES[status] ?? 'Error',
+    status,
+  };
 }
 
 function fromHttpException(exception: HttpException): ProblemDetails {

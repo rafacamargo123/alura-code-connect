@@ -10,7 +10,11 @@ describe('UsersService', () => {
   let service: UsersService;
   let close: () => Promise<void>;
 
-  const input = { name: 'Ana', email: 'ana@example.com', password: 'secret123' };
+  const input = {
+    name: 'Ana',
+    email: 'ana@example.com',
+    password: 'secret123',
+  };
 
   beforeEach(async () => {
     const testDb = await createTestDb();

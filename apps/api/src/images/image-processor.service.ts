@@ -79,7 +79,9 @@ export class ImageProcessor implements OnApplicationShutdown {
 
     // Keep the raw image if re-encoding didn't make it smaller (e.g. a tiny, already optimized file).
     if (output.length >= input.length) {
-      this.logger.log(`Kept ${key} as uploaded (${input.length}B <= ${output.length}B)`);
+      this.logger.log(
+        `Kept ${key} as uploaded (${input.length}B <= ${output.length}B)`,
+      );
       return;
     }
     await this.disk.put(key, output, { contentType: PROCESSED_CONTENT_TYPE });

@@ -56,10 +56,10 @@ export class CommentsRepository {
     return row;
   }
 
-  async findById(id: string): Promise<(CommentResponse & { postId: string }) | undefined> {
-    const row = await this.selectComments()
-      .where(eq(comments.id, id))
-      .limit(1);
+  async findById(
+    id: string,
+  ): Promise<(CommentResponse & { postId: string }) | undefined> {
+    const row = await this.selectComments().where(eq(comments.id, id)).limit(1);
     const [comment] = await this.withReplies(row);
     return comment;
   }
@@ -69,7 +69,10 @@ export class CommentsRepository {
     postId: string,
     pagination: PaginationQuery,
   ): Promise<{ rows: CommentResponse[]; total: number }> {
-    const topLevel = and(eq(comments.postId, postId), isNull(comments.parentId));
+    const topLevel = and(
+      eq(comments.postId, postId),
+      isNull(comments.parentId),
+    );
     const [{ total } = { total: 0 }] = await this.db
       .select({ total: sql<number>`count(*)::int` })
       .from(comments)
@@ -100,7 +103,9 @@ export class CommentsRepository {
   }
 
   private async withReplies(
-    rows: Awaited<ReturnType<ReturnType<CommentsRepository['selectComments']>['limit']>>,
+    rows: Awaited<
+      ReturnType<ReturnType<CommentsRepository['selectComments']>['limit']>
+    >,
   ): Promise<(CommentResponse & { postId: string })[]> {
     if (rows.length === 0) return [];
     const replies = await this.selectComments()
@@ -114,9 +119,7 @@ export class CommentsRepository {
     return rows.map((row) => ({
       ...toReply(row),
       postId: row.postId,
-      replies: replies
-        .filter((r) => r.parentId === row.id)
-        .map(toReply),
+      replies: replies.filter((r) => r.parentId === row.id).map(toReply),
     }));
   }
 }

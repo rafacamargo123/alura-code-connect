@@ -41,12 +41,17 @@ describe('PostsRepository', () => {
     });
 
   it('creates a post with deduplicated, slugified tags', async () => {
-    const id = await create('Botões', { tags: ['Front-end', 'front end', 'React'] });
+    const id = await create('Botões', {
+      tags: ['Front-end', 'front end', 'React'],
+    });
 
     const post = await posts.findById(id);
 
     expect(post?.author).toEqual({ id: authorId, name: 'Julio' });
-    expect(post?.tags.map((t) => t.slug).sort()).toEqual(['front-end', 'react']);
+    expect(post?.tags.map((t) => t.slug).sort()).toEqual([
+      'front-end',
+      'react',
+    ]);
     expect(post?.likedByMe).toBe(false);
   });
 

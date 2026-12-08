@@ -53,7 +53,8 @@ export class CommentsController {
   @ApiUnauthorizedResponse({ standardSchema: problemDetailsSchema })
   @ApiNotFoundResponse({ standardSchema: problemDetailsSchema })
   @ApiUnprocessableEntityResponse({
-    description: 'Invalid body, or parentId is not a top-level comment of this post',
+    description:
+      'Invalid body, or parentId is not a top-level comment of this post',
     standardSchema: problemDetailsSchema,
   })
   async create(

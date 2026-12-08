@@ -19,7 +19,14 @@ export const listPostsQuerySchema = paginationQuerySchema.extend({
     .optional()
     .transform((value) =>
       value
-        ? [...new Set(value.split(',').map((s) => s.trim()).filter(Boolean))]
+        ? [
+            ...new Set(
+              value
+                .split(',')
+                .map((s) => s.trim())
+                .filter(Boolean),
+            ),
+          ]
         : [],
     ),
   sort: z.enum(['recent', 'popular']).default('recent'),

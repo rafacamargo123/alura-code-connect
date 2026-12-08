@@ -16,9 +16,16 @@ export class PostsService {
     private readonly disk: StorageDisk,
   ) {}
 
-  async list(query: ListPostsQuery, viewerId?: string): Promise<Page<PostSummary>> {
+  async list(
+    query: ListPostsQuery,
+    viewerId?: string,
+  ): Promise<Page<PostSummary>> {
     const { rows, total } = await this.posts.list(query, viewerId);
-    return toPage(rows.map((row) => this.toSummary(row)), total, query);
+    return toPage(
+      rows.map((row) => this.toSummary(row)),
+      total,
+      query,
+    );
   }
 
   async get(id: string, viewerId?: string): Promise<PostDetail> {

@@ -66,7 +66,7 @@ function normalizeEmail(email: string): string {
 
 /** Drivers (and drizzle's wrapper) expose the SQLSTATE either on the error or its `cause`. */
 function isUniqueViolation(error: unknown): boolean {
-  for (let e = error as { code?: unknown; cause?: unknown } | undefined; e; ) {
+  for (let e = error as { code?: unknown; cause?: unknown } | undefined; e;) {
     if (e.code === UNIQUE_VIOLATION) return true;
     e = e.cause as typeof e;
   }

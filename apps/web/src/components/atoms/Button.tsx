@@ -2,12 +2,37 @@ import type { ButtonHTMLAttributes, ReactNode } from 'react'
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   icon?: ReactNode
+  /** `primary`: preenchido; `outline`: contorno verde; `neutral`: contorno cinza; `dark`: contorno escuro (sobre o painel cinza). */
+  variant?: 'primary' | 'outline' | 'neutral' | 'dark'
+  size?: 'md' | 'sm'
+  /** Ocupa toda a largura do contêiner (padrão). */
+  fullWidth?: boolean
 }
 
-export function Button({ icon, children, className = '', ...props }: ButtonProps) {
+const variants = {
+  primary: 'bg-primary text-petrol',
+  outline: 'border border-primary text-primary',
+  neutral: 'border border-mid-gray text-mid-gray',
+  dark: 'border border-surface text-surface',
+}
+
+const sizes = {
+  md: 'px-6 py-3',
+  sm: 'px-4 py-1 text-sm',
+}
+
+export function Button({
+  icon,
+  variant = 'primary',
+  size = 'md',
+  fullWidth = true,
+  children,
+  className = '',
+  ...props
+}: ButtonProps) {
   return (
     <button
-      className={`flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-primary px-6 py-3 font-semibold text-petrol transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60 ${className}`}
+      className={`flex ${fullWidth ? 'w-full' : 'w-auto'} cursor-pointer items-center justify-center gap-2 rounded-lg font-semibold transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60 ${sizes[size]} ${variants[variant]} ${className}`}
       {...props}
     >
       {children}

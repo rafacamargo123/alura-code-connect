@@ -1,7 +1,8 @@
 import { useState, type MouseEvent } from 'react'
-import { useNavigate } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 import { getAuthErrorMessage } from '../../auth/authErrors.ts'
 import { useAuth } from '../../auth/AuthContext.ts'
+import { getRedirectTarget } from '../../auth/redirect.ts'
 import { ClipboardIcon } from '../atoms/icons/ClipboardIcon.tsx'
 import { Link } from '../atoms/Link.tsx'
 import { Text } from '../atoms/Text.tsx'
@@ -17,6 +18,7 @@ function handleSocialLogin(providerId: string) {
 export function LoginPage() {
   const { login } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string>()
 
@@ -25,7 +27,7 @@ export function LoginPage() {
     setError(undefined)
     try {
       await login(values)
-      await navigate('/', { replace: true })
+      await navigate(getRedirectTarget(location.state), { replace: true })
     } catch (err) {
       setError(getAuthErrorMessage(err, 'login'))
       setSubmitting(false)
@@ -34,7 +36,7 @@ export function LoginPage() {
 
   function goToSignup(event: MouseEvent<HTMLAnchorElement>) {
     event.preventDefault()
-    void navigate('/cadastro')
+    void navigate('/cadastro', { state: location.state })
   }
 
   return (

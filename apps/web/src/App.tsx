@@ -1,8 +1,19 @@
-import { Navigate, Route, Routes } from 'react-router'
+import { Navigate, Outlet, Route, Routes } from 'react-router'
 import { RedirectIfAuthenticated, RequireAuth } from './auth/RouteGuards.tsx'
-import { HomePage } from './components/pages/HomePage.tsx'
+import { FeedPage } from './components/pages/FeedPage.tsx'
 import { LoginPage } from './components/pages/LoginPage.tsx'
+import { PostDetailPage } from './components/pages/PostDetailPage.tsx'
+import { PublishPage } from './components/pages/PublishPage.tsx'
 import { SignupPage } from './components/pages/SignupPage.tsx'
+import { AppTemplate } from './components/templates/AppTemplate.tsx'
+
+function AppLayout() {
+  return (
+    <AppTemplate>
+      <Outlet />
+    </AppTemplate>
+  )
+}
 
 function App() {
   return (
@@ -11,8 +22,13 @@ function App() {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/cadastro" element={<SignupPage />} />
       </Route>
-      <Route element={<RequireAuth />}>
-        <Route path="/" element={<HomePage />} />
+      {/* Feed e detalhes são públicos; só publicar exige login. */}
+      <Route element={<AppLayout />}>
+        <Route path="/" element={<FeedPage />} />
+        <Route path="/posts/:id" element={<PostDetailPage />} />
+        <Route element={<RequireAuth />}>
+          <Route path="/publicar" element={<PublishPage />} />
+        </Route>
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

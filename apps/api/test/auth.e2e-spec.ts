@@ -49,6 +49,22 @@ describe('Auth (e2e)', () => {
   const login = (body: object) =>
     request(app.getHttpServer()).post('/v1/tokens').send(body);
 
+  describe('CORS preflight', () => {
+    it('answers OPTIONS /v1/users with 204 and the allow headers', async () => {
+      const res = await request(app.getHttpServer())
+        .options('/v1/users')
+        .set('Origin', 'http://localhost:5173')
+        .set('Access-Control-Request-Method', 'POST')
+        .set('Access-Control-Request-Headers', 'content-type')
+        .expect(204);
+
+      expect(res.headers['access-control-allow-origin']).toBe(
+        'http://localhost:5173',
+      );
+      expect(res.headers['access-control-allow-methods']).toContain('POST');
+    });
+  });
+
   describe('POST /v1/users', () => {
     it('creates the user and answers 201 with Location and no password', async () => {
       const res = await register().expect(201);

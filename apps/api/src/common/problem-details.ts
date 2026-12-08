@@ -42,6 +42,14 @@ export class ProblemDetailsFilter implements ExceptionFilter {
         : this.internalError(exception);
     problem.instance = httpAdapter.getRequestUrl(request) as string;
 
+    if (exception instanceof HttpException) {
+      const method = httpAdapter.getRequestMethod(request) as string;
+      this.logger.warn(
+        `${method} ${problem.instance} -> ${problem.status}: ${problem.detail ?? problem.title}` +
+          (problem.errors ? ` ${JSON.stringify(problem.errors)}` : ''),
+      );
+    }
+
     httpAdapter.setHeader(response, 'Content-Type', 'application/problem+json');
     httpAdapter.reply(response, problem, problem.status);
   }

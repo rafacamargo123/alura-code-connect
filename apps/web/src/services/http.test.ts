@@ -1,9 +1,18 @@
 import type { AxiosAdapter, AxiosRequestConfig } from 'axios'
 import { AxiosError } from 'axios'
-import { ApiError, http, setUnauthorizedHandler } from './http.ts'
+import { ApiError, http, plainHttp, setUnauthorizedHandler } from './http.ts'
 import { tokenStorage } from './tokenStorage.ts'
 
 const originalAdapter = http.defaults.adapter
+const originalPlainAdapter = plainHttp.defaults.adapter
+
+const ok = (config: AxiosRequestConfig, data: unknown = {}) =>
+  Promise.resolve({ data, status: 200, statusText: 'OK', headers: {}, config } as never)
+
+function rejectWith(config: AxiosRequestConfig, status: number) {
+  const response = { data: { title: 'Unauthorized', status }, status, statusText: '', headers: {}, config }
+  return Promise.reject(new AxiosError('failed', 'ERR_BAD_REQUEST', config as never, null, response as never))
+}
 
 function respondWith(status: number, data: unknown) {
   const adapter: AxiosAdapter = (config) => {
@@ -26,6 +35,7 @@ describe('http', () => {
 
   afterEach(() => {
     http.defaults.adapter = originalAdapter
+    plainHttp.defaults.adapter = originalPlainAdapter
     setUnauthorizedHandler(null)
   })
 
@@ -35,7 +45,7 @@ describe('http', () => {
       captured = config
       return Promise.resolve({ data: {}, status: 200, statusText: 'OK', headers: {}, config })
     }
-    tokenStorage.set('jwt-token', 900, false)
+    tokenStorage.set({ accessToken: 'jwt-token', refreshToken: 'r', expiresIn: 900 }, false)
     await http.get('/v1/users/me')
     expect(String(captured?.headers?.Authorization)).toBe('Bearer jwt-token')
   })
@@ -65,10 +75,12 @@ describe('http', () => {
   it('clears the token and notifies on 401 for authenticated requests', async () => {
     const onUnauthorized = vi.fn()
     setUnauthorizedHandler(onUnauthorized)
-    tokenStorage.set('expired', 900, true)
+    tokenStorage.set({ accessToken: 'expired', refreshToken: 'r', expiresIn: 900 }, true)
     respondWith(401, { title: 'Unauthorized', status: 401 })
+    plainHttp.defaults.adapter = (config) => rejectWith(config, 401)
     await expect(http.get('/v1/users/me')).rejects.toBeInstanceOf(ApiError)
     expect(tokenStorage.get()).toBeNull()
+    expect(tokenStorage.getRefreshToken()).toBeNull()
     expect(onUnauthorized).toHaveBeenCalledOnce()
   })
 
@@ -86,5 +98,57 @@ describe('http', () => {
     const error = await http.get('/v1/users/me').catch((e: unknown) => e)
     expect(error).toBeInstanceOf(ApiError)
     expect((error as ApiError).isNetworkError).toBe(true)
+  })
+
+  describe('refresh tokens', () => {
+    it('refreshes an expired access token before sending the request', async () => {
+      tokenStorage.set({ accessToken: 'old', refreshToken: 'r1', expiresIn: -1 }, true)
+      const refresh = vi.fn((config: AxiosRequestConfig) =>
+        ok(config, { accessToken: 'new', refreshToken: 'r2', expiresIn: 900 }),
+      )
+      plainHttp.defaults.adapter = refresh
+      let captured: AxiosRequestConfig | undefined
+      http.defaults.adapter = (config) => {
+        captured = config
+        return ok(config)
+      }
+
+      await Promise.all([http.get('/v1/users/me'), http.get('/v1/posts')])
+
+      expect(refresh).toHaveBeenCalledOnce()
+      expect(JSON.parse(String(refresh.mock.calls[0]![0].data))).toEqual({ refreshToken: 'r1' })
+      expect(String(captured?.headers?.Authorization)).toBe('Bearer new')
+      expect(tokenStorage.getRefreshToken()).toBe('r2')
+    })
+
+    it('refreshes and retries once when the server answers 401', async () => {
+      tokenStorage.set({ accessToken: 'rejected', refreshToken: 'r1', expiresIn: 900 }, true)
+      plainHttp.defaults.adapter = (config) =>
+        ok(config, { accessToken: 'fresh', refreshToken: 'r2', expiresIn: 900 })
+      const seen: string[] = []
+      http.defaults.adapter = (config) => {
+        const auth = String(config.headers?.Authorization)
+        seen.push(auth)
+        return auth === 'Bearer fresh' ? ok(config, { ok: true }) : rejectWith(config, 401)
+      }
+
+      const { data } = await http.get('/v1/users/me')
+
+      expect(data).toEqual({ ok: true })
+      expect(seen).toEqual(['Bearer rejected', 'Bearer fresh'])
+    })
+
+    it('keeps the session when the refresh fails for network reasons', async () => {
+      const onUnauthorized = vi.fn()
+      setUnauthorizedHandler(onUnauthorized)
+      tokenStorage.set({ accessToken: 'rejected', refreshToken: 'r1', expiresIn: 900 }, true)
+      plainHttp.defaults.adapter = (config) =>
+        Promise.reject(new AxiosError('Network Error', 'ERR_NETWORK', config as never))
+      respondWith(401, { title: 'Unauthorized', status: 401 })
+
+      await expect(http.get('/v1/users/me')).rejects.toMatchObject({ status: null })
+      expect(tokenStorage.getRefreshToken()).toBe('r1')
+      expect(onUnauthorized).not.toHaveBeenCalled()
+    })
   })
 })

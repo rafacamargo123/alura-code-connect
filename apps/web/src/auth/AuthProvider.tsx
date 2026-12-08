@@ -1,15 +1,17 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import * as authService from '../services/authService.ts'
 import type { User } from '../services/authService.ts'
-import { setUnauthorizedHandler } from '../services/http.ts'
+import { revokeSession, setUnauthorizedHandler } from '../services/http.ts'
 import { tokenStorage } from '../services/tokenStorage.ts'
 import { AuthContext, type AuthContextValue, type AuthStatus } from './AuthContext.ts'
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
-  const [status, setStatus] = useState<AuthStatus>(() => (tokenStorage.get() ? 'loading' : 'anonymous'))
+  const [status, setStatus] = useState<AuthStatus>(() => (tokenStorage.getRefreshToken() ? 'loading' : 'anonymous'))
 
   const logout = useCallback(() => {
+    const refreshToken = tokenStorage.getRefreshToken()
+    if (refreshToken) void revokeSession(refreshToken)
     tokenStorage.clear()
     setUser(null)
     setStatus('anonymous')
@@ -36,15 +38,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [status])
 
-  // 401 em requisição autenticada (JWT expirou, sem refresh): volta para anônimo.
+  // Sessão encerrada (refresh token recusado): volta para anônimo.
   useEffect(() => {
     setUnauthorizedHandler(logout)
     return () => setUnauthorizedHandler(null)
   }, [logout])
 
   const login = useCallback<AuthContextValue['login']>(async ({ remember, ...credentials }) => {
-    const { accessToken, expiresIn } = await authService.login(credentials)
-    tokenStorage.set(accessToken, expiresIn, remember)
+    tokenStorage.set(await authService.login(credentials), remember)
     try {
       setUser(await authService.getCurrentUser())
     } catch (error) {

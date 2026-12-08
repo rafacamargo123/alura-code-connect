@@ -52,7 +52,7 @@ describe('AuthProvider', () => {
   })
 
   it('restores the session from a stored token', async () => {
-    tokenStorage.set('jwt', 900, true)
+    tokenStorage.set({ accessToken: 'jwt', refreshToken: 'refresh', expiresIn: 900 }, true)
     vi.mocked(authService.getCurrentUser).mockResolvedValue(user)
     renderProvider()
     expect(screen.getByTestId('status')).toHaveTextContent('loading')
@@ -61,7 +61,7 @@ describe('AuthProvider', () => {
   })
 
   it('drops an invalid stored token', async () => {
-    tokenStorage.set('jwt', 900, true)
+    tokenStorage.set({ accessToken: 'jwt', refreshToken: 'refresh', expiresIn: 900 }, true)
     vi.mocked(authService.getCurrentUser).mockRejectedValue(new Error('401'))
     renderProvider()
     await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('anonymous'))
@@ -69,7 +69,7 @@ describe('AuthProvider', () => {
   })
 
   it('logs in, stores the token and loads the user', async () => {
-    vi.mocked(authService.login).mockResolvedValue({ accessToken: 'jwt', expiresIn: 900 })
+    vi.mocked(authService.login).mockResolvedValue({ accessToken: 'jwt', refreshToken: 'refresh', expiresIn: 900 })
     vi.mocked(authService.getCurrentUser).mockResolvedValue(user)
     renderProvider()
     await userEvent.click(screen.getByRole('button', { name: 'login' }))
@@ -81,7 +81,7 @@ describe('AuthProvider', () => {
 
   it('registers and then logs in with the same credentials', async () => {
     vi.mocked(authService.register).mockResolvedValue(user)
-    vi.mocked(authService.login).mockResolvedValue({ accessToken: 'jwt', expiresIn: 900 })
+    vi.mocked(authService.login).mockResolvedValue({ accessToken: 'jwt', refreshToken: 'refresh', expiresIn: 900 })
     vi.mocked(authService.getCurrentUser).mockResolvedValue(user)
     renderProvider()
     await userEvent.click(screen.getByRole('button', { name: 'register' }))
@@ -95,7 +95,7 @@ describe('AuthProvider', () => {
   })
 
   it('logs out and clears the token', async () => {
-    tokenStorage.set('jwt', 900, true)
+    tokenStorage.set({ accessToken: 'jwt', refreshToken: 'refresh', expiresIn: 900 }, true)
     vi.mocked(authService.getCurrentUser).mockResolvedValue(user)
     renderProvider()
     await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('authenticated'))

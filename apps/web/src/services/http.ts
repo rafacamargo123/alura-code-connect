@@ -1,4 +1,4 @@
-import axios, { AxiosError } from 'axios'
+import axios, { AxiosError, type InternalAxiosRequestConfig } from 'axios'
 import { tokenStorage } from './tokenStorage.ts'
 
 /** Erro normalizado a partir de uma resposta `application/problem+json` (RFC 9457). */
@@ -32,22 +32,92 @@ export function setUnauthorizedHandler(handler: (() => void) | null): void {
   unauthorizedHandler = handler
 }
 
-export const http = axios.create({
-  baseURL: import.meta.env.VITE_API_URL ?? '',
-  headers: { Accept: 'application/json' },
-})
+const baseURL = import.meta.env.VITE_API_URL ?? ''
 
-http.interceptors.request.use((config) => {
-  const token = tokenStorage.get()
+/** Cliente sem interceptors, para as chamadas que gerenciam a própria sessão (refresh e logout). */
+export const plainHttp = axios.create({ baseURL, headers: { Accept: 'application/json' } })
+
+export const http = axios.create({ baseURL, headers: { Accept: 'application/json' } })
+
+type TokenResponse = { accessToken: string; refreshToken: string; expiresIn: number }
+
+async function requestRefresh(rejected?: string): Promise<string | null> {
+  // Outra aba pode ter renovado enquanto esperávamos o lock (`rejected` é o token que o servidor recusou).
+  const current = tokenStorage.get()
+  if (current && current !== rejected) return current
+  const refreshToken = tokenStorage.getRefreshToken()
+  if (!refreshToken) return null
+  try {
+    const { data } = await plainHttp.post<TokenResponse>('/v1/tokens/refresh', { refreshToken })
+    tokenStorage.update(data)
+    return data.accessToken
+  } catch (error) {
+    // Refresh token recusado (expirado, já usado, revogado): a sessão acabou.
+    if (error instanceof AxiosError && error.response && error.response.status < 500) {
+      tokenStorage.clear()
+      return null
+    }
+    throw new ApiError({ status: null, title: 'Network Error', detail: String(error) })
+  }
+}
+
+let inFlight: Promise<string | null> | null = null
+
+/**
+ * Renova o access token com o refresh token (uso único, rotacionado). Chamadas simultâneas
+ * compartilham a mesma requisição, e o Web Lock evita que duas abas gastem o mesmo token
+ * (o que o servidor trataria como roubo e revogaria a sessão).
+ */
+export function refreshSession(rejected?: string): Promise<string | null> {
+  inFlight ??= (
+    navigator.locks
+      ? navigator.locks.request('code-connect.refresh', () => requestRefresh(rejected))
+      : requestRefresh(rejected)
+  ).finally(() => {
+    inFlight = null
+  })
+  return inFlight
+}
+
+/** Encerra a sessão no servidor (revoga a família do refresh token). Falhas são ignoradas. */
+export async function revokeSession(refreshToken: string): Promise<void> {
+  await plainHttp.delete('/v1/tokens', { data: { refreshToken } }).catch(() => undefined)
+}
+
+http.interceptors.request.use(async (config) => {
+  let token = tokenStorage.get()
+  // Access token expirado, mas há sessão: renova antes de enviar.
+  if (!token && tokenStorage.getRefreshToken()) {
+    token = await refreshSession()
+    if (!token) unauthorizedHandler?.()
+  }
   if (token) config.headers.set('Authorization', `Bearer ${token}`)
   return config
 })
 
+type RetryableConfig = InternalAxiosRequestConfig & { _retried?: boolean }
+
 http.interceptors.response.use(
   (response) => response,
-  (error: unknown) => {
+  async (error: unknown) => {
     if (!(error instanceof AxiosError)) throw error
     const { response } = error
+    const config = error.config as RetryableConfig | undefined
+    // O servidor recusou o access token (ex.: relógio defasado): renova e repete a requisição uma vez.
+    if (
+      response?.status === 401 &&
+      config?.headers.has('Authorization') &&
+      !config._retried &&
+      tokenStorage.getRefreshToken()
+    ) {
+      config._retried = true
+      const rejected = String(config.headers.get('Authorization')).replace('Bearer ', '')
+      const token = await refreshSession(rejected)
+      if (token) {
+        config.headers.set('Authorization', `Bearer ${token}`)
+        return http.request(config)
+      }
+    }
     if (!response) {
       throw new ApiError({ status: null, title: 'Network Error', detail: error.message })
     }

@@ -115,6 +115,7 @@ describe('Auth (e2e)', () => {
 
       expect(res.body).toEqual({
         accessToken: expect.any(String),
+        refreshToken: expect.any(String),
         expiresIn: 900,
       });
     });
@@ -165,6 +166,64 @@ describe('Auth (e2e)', () => {
         .expect(200);
 
       expect(res.body).toEqual(created);
+    });
+  });
+
+  describe('refresh tokens', () => {
+    const refresh = (refreshToken: string) =>
+      request(app.getHttpServer()).post('/v1/tokens/refresh').send({
+        refreshToken,
+      });
+
+    const signIn = async () => {
+      await register().expect(201);
+      const { body } = await login({
+        email: newUser.email,
+        password: newUser.password,
+      }).expect(201);
+      return body as { accessToken: string; refreshToken: string };
+    };
+
+    it('rotates the pair and the new access token works', async () => {
+      const first = await signIn();
+
+      const res = await refresh(first.refreshToken).expect(200);
+      expect(res.body.refreshToken).not.toBe(first.refreshToken);
+
+      await request(app.getHttpServer())
+        .get('/v1/users/me')
+        .auth(res.body.accessToken, { type: 'bearer' })
+        .expect(200);
+    });
+
+    it('revokes the whole family when a spent token is reused', async () => {
+      const first = await signIn();
+      const second = await refresh(first.refreshToken).expect(200);
+
+      await refresh(first.refreshToken).expect(401);
+      await refresh(second.body.refreshToken).expect(401);
+    });
+
+    it('answers 401 for an unknown token and 422 for a missing one', async () => {
+      await refresh('nope').expect(401);
+      await request(app.getHttpServer())
+        .post('/v1/tokens/refresh')
+        .send({})
+        .expect(422);
+    });
+
+    it('DELETE /v1/tokens revokes the session', async () => {
+      const first = await signIn();
+
+      await request(app.getHttpServer())
+        .delete('/v1/tokens')
+        .send({ refreshToken: first.refreshToken })
+        .expect(204);
+      await refresh(first.refreshToken).expect(401);
+      await request(app.getHttpServer())
+        .delete('/v1/tokens')
+        .send({ refreshToken: 'unknown' })
+        .expect(204);
     });
   });
 });

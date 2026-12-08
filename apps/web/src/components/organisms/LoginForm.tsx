@@ -1,9 +1,8 @@
 import { useState, type SubmitEvent } from 'react'
 import { ArrowRightIcon } from '../atoms/icons/ArrowRightIcon.tsx'
 import { Button } from '../atoms/Button.tsx'
-import { Heading } from '../atoms/Heading.tsx'
-import { Text } from '../atoms/Text.tsx'
 import { FormField } from '../molecules/FormField.tsx'
+import { FormHeader } from '../molecules/FormHeader.tsx'
 import { RememberForgotRow } from '../molecules/RememberForgotRow.tsx'
 
 export type LoginValues = {
@@ -27,33 +26,36 @@ export function LoginForm({ onSubmit }: LoginFormProps) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-5">
-      <div className="flex flex-col gap-8">
-        <Heading>Login</Heading>
-        <Text className="text-2xl">Boas-vindas! Faça seu login.</Text>
+    <form onSubmit={handleSubmit} className="flex flex-col gap-8">
+      <div className="flex flex-col gap-10">
+        <FormHeader title="Login" subtitle="Boas-vindas! Faça seu login." />
+        <div className="flex flex-col gap-4">
+          <FormField
+            id="identifier"
+            label="Email ou usuário"
+            placeholder="usuario123"
+            autoComplete="username"
+            required
+            value={identifier}
+            onChange={(e) => setIdentifier(e.target.value)}
+          />
+          <div className="flex flex-col gap-2">
+            <FormField
+              id="password"
+              label="Senha"
+              type="password"
+              placeholder="******"
+              autoComplete="current-password"
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+            <RememberForgotRow
+              checkboxProps={{ checked: remember, onChange: (e) => setRemember(e.target.checked) }}
+            />
+          </div>
+        </div>
       </div>
-      <FormField
-        id="identifier"
-        label="Email ou usuário"
-        placeholder="usuario123"
-        autoComplete="username"
-        required
-        value={identifier}
-        onChange={(e) => setIdentifier(e.target.value)}
-      />
-      <FormField
-        id="password"
-        label="Senha"
-        type="password"
-        placeholder="******"
-        autoComplete="current-password"
-        required
-        value={password}
-        onChange={(e) => setPassword(e.target.value)}
-      />
-      <RememberForgotRow
-        checkboxProps={{ checked: remember, onChange: (e) => setRemember(e.target.checked) }}
-      />
       <Button type="submit" icon={<ArrowRightIcon />}>
         Login
       </Button>

@@ -1,12 +1,23 @@
 @import 'tailwindcss';
 
 @theme {
-  --color-page: #0f1416;
-  --color-surface: #171d1f;
-  --color-field: #888888;
-  --color-primary: #81fe88;
-  --color-text: #e1e1e1;
-  --color-muted: #a8b0b2;
+  /* Paleta do design (nomes do Figma) — estende as cores padrão do Tailwind */
+  --color-graphite: #00090e; /* Grafite */
+  --color-dark-gray: #171d1f; /* Cinza Escuro */
+  --color-mid-gray: #888888; /* Cinza médio */
+  --color-offwhite: #e1e1e1; /* Offwhite */
+  --color-petrol: #132e35; /* Verde petróleo */
+  --color-highlight-green: #81fe88; /* Verde destaque */
+  --color-silver: #a8b0b2;
+
+  /* Papéis semânticos usados pelos componentes */
+  --color-page: var(--color-graphite);
+  --color-surface: var(--color-dark-gray);
+  --color-field: var(--color-mid-gray);
+  --color-text: var(--color-offwhite);
+  --color-primary: var(--color-highlight-green);
+  --color-muted: var(--color-silver);
+
   --font-sans: 'Prompt', ui-sans-serif, system-ui, sans-serif;
 }
 

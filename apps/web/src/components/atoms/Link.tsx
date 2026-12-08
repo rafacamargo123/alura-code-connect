@@ -7,7 +7,7 @@ type LinkProps = AnchorHTMLAttributes<HTMLAnchorElement> & {
 
 const variants = {
   underline: 'text-sm text-text underline hover:text-primary',
-  primary: 'inline-flex items-center gap-2 text-lg font-medium text-primary hover:brightness-110',
+  primary: 'inline-flex items-center gap-3 text-lg text-primary hover:brightness-110',
 }
 
 export function Link({ variant = 'underline', icon, children, className = '', ...props }: LinkProps) {

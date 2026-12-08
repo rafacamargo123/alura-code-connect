@@ -18,8 +18,15 @@ function handleSocialLogin(providerId: string) {
 export function LoginPage() {
   return (
     <AuthTemplate
-      bannerSrc="/banner.png"
-      bannerAlt="Pessoa programando em um laptop, com o logo Code Connect"
+      banner={{
+        src: '/banner-login-1280.webp',
+        srcSet: '/banner-login-640.webp 640w, /banner-login-1280.webp 1280w',
+        alt: 'Mulher sorrindo em frente a um laptop, cercada por telas com interface futurista',
+        width: 1344,
+        height: 896,
+        className: 'object-[51%_center]',
+      }}
+      decorated
       footer={
         <>
           <Text>Ainda não tem conta?</Text>

@@ -10,6 +10,14 @@ describe('SocialLogin', () => {
     expect(screen.getByAltText('Entrar com Gmail')).toBeInTheDocument()
   })
 
+  it('sets intrinsic dimensions on the default provider icons', () => {
+    render(<SocialLogin />)
+    expect(screen.getByAltText('Entrar com Github')).toHaveAttribute('width', '40')
+    expect(screen.getByAltText('Entrar com Github')).toHaveAttribute('height', '55')
+    expect(screen.getByAltText('Entrar com Gmail')).toHaveAttribute('width', '33')
+    expect(screen.getByAltText('Entrar com Gmail')).toHaveAttribute('height', '51')
+  })
+
   it('calls onSelect with provider id', async () => {
     const onSelect = vi.fn()
     render(<SocialLogin onSelect={onSelect} />)

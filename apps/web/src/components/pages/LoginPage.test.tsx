@@ -8,6 +8,7 @@ describe('LoginPage', () => {
     expect(screen.getByAltText('Entrar com Github')).toBeInTheDocument()
     expect(screen.getByAltText('Entrar com Gmail')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Crie seu cadastro!' })).toHaveAttribute('href', '/cadastro')
-    expect(screen.getByAltText(/Code Connect/)).toHaveAttribute('src', '/banner.png')
+    expect(screen.getByAltText(/Mulher sorrindo/)).toHaveAttribute('src', '/banner-login-1280.webp')
+    expect(screen.getByRole('img', { name: 'Code Connect' })).toBeInTheDocument()
   })
 })

@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { tabId, Tabs } from './Tabs.tsx'
+import { tabId } from './tabId.ts'
+import { Tabs } from './Tabs.tsx'
 
 const options = [
   { value: 'a', label: 'Primeira' },

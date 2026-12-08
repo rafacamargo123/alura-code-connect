@@ -1,4 +1,5 @@
 import { useRef, type KeyboardEvent } from 'react'
+import { tabId } from './tabId.ts'
 
 type TabOption<T extends string> = { value: T; label: string }
 
@@ -11,9 +12,6 @@ type TabsProps<T extends string> = {
   /** `id` do painel (`role="tabpanel"`) que as abas controlam; ele deve usar `aria-labelledby={tabId(panelId, value)}`. */
   panelId: string
 }
-
-/** `id` da aba de `value`, para o `aria-labelledby` do painel. */
-export const tabId = (panelId: string, value: string) => `${panelId}-tab-${value}`
 
 /**
  * Abas de texto centralizadas (a selecionada em verde e sublinhada), no padrão WAI-ARIA:

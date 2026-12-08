@@ -1,7 +1,3 @@
-export interface User {
-  id: string;
-  name: string;
-  email: string;
-  passwordHash: string;
-  createdAt: Date;
-}
+import type { users } from '../database/schema.js';
+
+export type User = typeof users.$inferSelect;

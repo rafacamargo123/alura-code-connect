@@ -42,7 +42,7 @@ export class TokensController {
   async create(
     @Body({ schema: createTokenSchema }) { email, password }: CreateTokenInput,
   ): Promise<TokenResponse> {
-    const user = this.users.findByEmail(email);
+    const user = await this.users.findByEmail(email);
     // Always verify (a dummy hash for unknown emails) so timing doesn't reveal which accounts exist.
     const valid = await this.passwordHasher.verify(password, user?.passwordHash);
     if (!valid || !user) {

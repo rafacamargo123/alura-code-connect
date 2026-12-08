@@ -1,10 +1,12 @@
 import { Test } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
 import { PasswordHasher } from '@nestjs/authentication';
+import { getDrizzleToken } from '@nestjs/drizzle';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { AppModule } from './../src/app.module.js';
 import { configureApp } from './../src/setup-app.js';
+import { createTestDb } from './support/test-db.js';
 
 describe('Auth (e2e)', () => {
   let app: INestApplication<App>;
@@ -15,13 +17,21 @@ describe('Auth (e2e)', () => {
     password: 'secret123',
   };
 
+  let closeDb: () => Promise<void>;
+
   beforeEach(async () => {
+    // A fresh in-process Postgres per test instead of the real database.
+    const testDb = await createTestDb();
+    closeDb = testDb.close;
+
     const moduleFixture = await Test.createTestingModule({
       imports: [AppModule],
     })
       // Cheaper scrypt cost so the tests stay fast.
       .overrideProvider(PasswordHasher)
       .useValue(new PasswordHasher({ logN: 10 }))
+      .overrideProvider(getDrizzleToken())
+      .useValue(testDb.db)
       .compile();
 
     app = configureApp(moduleFixture.createNestApplication());
@@ -30,6 +40,7 @@ describe('Auth (e2e)', () => {
 
   afterEach(async () => {
     await app.close();
+    await closeDb();
   });
 
   const register = (body: object = newUser) =>

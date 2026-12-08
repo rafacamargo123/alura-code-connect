@@ -13,6 +13,8 @@
     "api:start": "pnpm --filter api start",
     "api:lint": "pnpm --filter api lint",
     "api:test": "pnpm --filter api test",
+    "api:db:generate": "pnpm --filter api db:generate",
+    "api:db:migrate": "pnpm --filter api db:migrate",
     "build": "pnpm -r build",
     "lint": "pnpm -r lint"
   }

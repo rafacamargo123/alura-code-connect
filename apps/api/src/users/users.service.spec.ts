@@ -1,19 +1,25 @@
 import { ConflictException } from '@nestjs/common';
 import { PasswordHasher } from '@nestjs/authentication';
+import { createTestDb } from '../../test/support/test-db.js';
 import { UsersRepository } from './users.repository.js';
 import { UsersService } from './users.service.js';
 
 describe('UsersService', () => {
   // Cheaper scrypt cost so the tests stay fast.
   const passwordHasher = new PasswordHasher({ logN: 10 });
-  let repository: UsersRepository;
   let service: UsersService;
+  let close: () => Promise<void>;
 
   const input = { name: 'Ana', email: 'ana@example.com', password: 'secret123' };
 
-  beforeEach(() => {
-    repository = new UsersRepository();
-    service = new UsersService(repository, passwordHasher);
+  beforeEach(async () => {
+    const testDb = await createTestDb();
+    close = testDb.close;
+    service = new UsersService(new UsersRepository(testDb.db), passwordHasher);
+  });
+
+  afterEach(async () => {
+    await close();
   });
 
   it('stores a hash of the password, never the password itself', async () => {
@@ -31,5 +37,16 @@ describe('UsersService', () => {
     await expect(
       service.register({ ...input, email: 'ANA@example.com' }),
     ).rejects.toBeInstanceOf(ConflictException);
+  });
+
+  it('lets only one of two concurrent sign-ups with the same email through', async () => {
+    const results = await Promise.allSettled([
+      service.register(input),
+      service.register(input),
+    ]);
+
+    expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+    const rejected = results.find((r) => r.status === 'rejected');
+    expect(rejected?.reason).toBeInstanceOf(ConflictException);
   });
 });

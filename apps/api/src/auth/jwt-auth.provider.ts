@@ -18,7 +18,7 @@ export class JwtAuth extends JwtBearerProvider<User> {
     registry.registerProvider(this);
   }
 
-  protected validate({ sub }: JwtClaims): User | null {
-    return (sub && this.users.findById(sub)) || null;
+  protected async validate({ sub }: JwtClaims): Promise<User | null> {
+    return (sub && (await this.users.findById(sub))) || null;
   }
 }

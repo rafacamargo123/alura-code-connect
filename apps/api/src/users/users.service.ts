@@ -12,14 +12,12 @@ export class UsersService {
   ) {}
 
   async register({ name, email, password }: CreateUserInput): Promise<User> {
-    if (this.users.findByEmail(email)) {
+    // Fast path: skip the (slow) hash for an email that is clearly taken.
+    if (await this.users.findByEmail(email)) {
       throw new ConflictException('Email already registered');
     }
     const passwordHash = await this.passwordHasher.hash(password);
-    // Re-check after the (slow) hash so two concurrent sign-ups can't both pass.
-    if (this.users.findByEmail(email)) {
-      throw new ConflictException('Email already registered');
-    }
+    // The UNIQUE constraint settles concurrent sign-ups: `create` throws 409.
     return this.users.create({ name, email, passwordHash });
   }
 }

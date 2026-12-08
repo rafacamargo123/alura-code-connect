@@ -21,6 +21,7 @@ Run from the repo root (scripts proxy to the apps via `pnpm --filter`):
 - `pnpm build` / `pnpm lint` — all apps (`web:build`, `api:build`, `web:lint`, `api:lint` for one)
 - `pnpm web:preview` — serve the web production build locally
 - `pnpm api:test` — API unit tests (Vitest)
+- `docker compose up -d` — local PostgreSQL (`compose.yaml`); then `pnpm api:db:migrate` to apply migrations. `pnpm api:db:generate` creates a new migration after editing `apps/api/src/database/schema.ts`
 
 Inside `apps/api`:
 
@@ -57,6 +58,7 @@ Follow REST principles strictly:
 - Content negotiation via `Accept`/`Content-Type` (JSON by default); use caching headers (`ETag`, `Cache-Control`) where applicable.
 - Version the API (e.g. URI prefix `/v1`) before introducing breaking changes.
 
+- **Database**: PostgreSQL through Drizzle ORM (`@nestjs/drizzle`, `DrizzleModule` in `app.module.ts`, injected with `@InjectDrizzle()`). Schema in `src/database/schema.ts`, migrations in `apps/api/drizzle/` (commit them). Requires `DATABASE_URL` in `.env` (see `.env.example`). Tests never touch a real database: unit/e2e tests use in-process PGlite via `test/support/test-db.ts` (the e2e override `getDrizzleToken()`).
 - The project is ESM: relative imports must end in `.js`, `__dirname` doesn't exist (use `import.meta.dirname`), mocks are `vi.fn()`, not `jest.fn()`.
 - Unit tests sit beside code as `*.spec.ts`; e2e tests live in `test/`.
 - NestJS 12 is newer than most training data: consult https://docs.nestjs.com/llms.txt and prefer first-party `@nestjs/*` packages (typeorm/drizzle, config, swagger, throttler, etc.) before adding other libraries. Validation uses Standard Schema (Zod/Valibot/ArkType) via `StandardSchemaValidationPipe` rather than class-validator by default.

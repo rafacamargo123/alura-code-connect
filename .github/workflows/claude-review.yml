@@ -24,6 +24,9 @@ jobs:
       contents: read
       pull-requests: write
       issues: write
+      # REQUIRED: claude-code-action fetches an OIDC token even when using anthropic_api_key.
+      # Removing it fails the job ("Could not fetch an OIDC token"). Do not drop it as "least privilege".
+      id-token: write
 
     steps:
       - name: Checkout

@@ -36,6 +36,10 @@ Web: `pnpm web:test` (Vitest + Testing Library, jsdom). Its build is `tsc -b && 
 
 Conventional Commits for the whole repo (both apps): `type(scope): description`, with types such as `feat`, `fix`, `refactor`, `test`, `docs`, `chore`, `build`, `ci`. Use the app as scope when relevant (`feat(api): ...`, `fix(web): ...`), or `root` for repo-level changes (`chore(root): update pnpm`). Mark breaking changes with `!` or a `BREAKING CHANGE:` footer.
 
+## CI
+
+- `.github/workflows/claude-review.yml` must keep `id-token: write`: `claude-code-action` fails with "Could not fetch an OIDC token" without it, even when authenticating with `anthropic_api_key`. Don't remove it for least privilege (a review bot suggested that once; it broke the job).
+
 ## Web conventions (`apps/web`)
 
 - **Atomic Design**: organize components as `atoms` → `molecules` → `organisms` → `templates` → `pages`. Lower levels never import from higher ones (an atom can't import a molecule). Put new components at the lowest level that fits.

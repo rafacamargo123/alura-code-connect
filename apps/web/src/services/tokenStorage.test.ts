@@ -46,6 +46,13 @@ describe('tokenStorage', () => {
     expect(tokenStorage.getRefreshToken()).toBe('r2')
   })
 
+  it('update() does not bring back a session that was ended', () => {
+    expect(tokenStorage.update(tokens('a2', 'r2'))).toBe(false)
+    expect(localStorage.length).toBe(0)
+    expect(sessionStorage.length).toBe(0)
+    expect(tokenStorage.getRefreshToken()).toBeNull()
+  })
+
   it('replaces a previous token and clears both storages', () => {
     tokenStorage.set(tokens('old'), true)
     tokenStorage.set(tokens('new'), false)

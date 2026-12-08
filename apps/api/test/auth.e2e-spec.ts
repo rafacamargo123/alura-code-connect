@@ -171,7 +171,7 @@ describe('Auth (e2e)', () => {
 
   describe('refresh tokens', () => {
     const refresh = (refreshToken: string) =>
-      request(app.getHttpServer()).post('/v1/tokens/refresh').send({
+      request(app.getHttpServer()).post('/v1/token-refreshes').send({
         refreshToken,
       });
 
@@ -207,21 +207,21 @@ describe('Auth (e2e)', () => {
     it('answers 401 for an unknown token and 422 for a missing one', async () => {
       await refresh('nope').expect(401);
       await request(app.getHttpServer())
-        .post('/v1/tokens/refresh')
+        .post('/v1/token-refreshes')
         .send({})
         .expect(422);
     });
 
-    it('DELETE /v1/tokens revokes the session', async () => {
+    it('POST /v1/token-revocations revokes the session', async () => {
       const first = await signIn();
 
       await request(app.getHttpServer())
-        .delete('/v1/tokens')
+        .post('/v1/token-revocations')
         .send({ refreshToken: first.refreshToken })
         .expect(204);
       await refresh(first.refreshToken).expect(401);
       await request(app.getHttpServer())
-        .delete('/v1/tokens')
+        .post('/v1/token-revocations')
         .send({ refreshToken: 'unknown' })
         .expect(204);
     });

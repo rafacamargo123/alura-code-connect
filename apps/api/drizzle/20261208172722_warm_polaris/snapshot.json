@@ -1,0 +1,99 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "c7802bb7-e2f4-46bf-a78d-655d49496875",
+  "prevIds": [
+    "ace57f31-4350-40cf-ab4f-425d8cc4a012"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "refresh_tokens",
+        "refresh_tokens_family_expires_idx"
+      ],
+      "writes": [
+        "s|idx|public.refresh_tokens_family_expires_idx",
+        "n|idx|public.refresh_tokens_family_expires_idx",
+        "e|idx|public.refresh_tokens_family_expires_idx",
+        "n|rel|public.refresh_tokens_family_expires_idx"
+      ],
+      "reads": [
+        "n|tbl|public.refresh_tokens",
+        "n|sch|public",
+        "n|col|public.refresh_tokens.family_expires_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "revoked_refresh_families",
+        "revoked_refresh_families_expires_idx"
+      ],
+      "writes": [
+        "s|idx|public.revoked_refresh_families_expires_idx",
+        "n|idx|public.revoked_refresh_families_expires_idx",
+        "e|idx|public.revoked_refresh_families_expires_idx",
+        "n|rel|public.revoked_refresh_families_expires_idx"
+      ],
+      "reads": [
+        "n|tbl|public.revoked_refresh_families",
+        "n|sch|public",
+        "n|col|public.revoked_refresh_families.family_expires_at"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "refresh_tokens",
+        "name": "refresh_tokens_family_expires_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "family_expires_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "revoked_refresh_families",
+        "name": "revoked_refresh_families_expires_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "family_expires_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    }
+  ]
+}

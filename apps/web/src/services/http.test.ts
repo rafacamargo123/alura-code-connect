@@ -1,6 +1,6 @@
 import type { AxiosAdapter, AxiosRequestConfig } from 'axios'
 import { AxiosError } from 'axios'
-import { ApiError, http, plainHttp, setUnauthorizedHandler } from './http.ts'
+import { ApiError, http, plainHttp, revokeSession, setUnauthorizedHandler } from './http.ts'
 import { tokenStorage } from './tokenStorage.ts'
 
 const originalAdapter = http.defaults.adapter
@@ -150,5 +150,57 @@ describe('http', () => {
       expect(tokenStorage.getRefreshToken()).toBe('r1')
       expect(onUnauthorized).not.toHaveBeenCalled()
     })
+
+    it('keeps the session when the refresh is throttled (429)', async () => {
+      const onUnauthorized = vi.fn()
+      setUnauthorizedHandler(onUnauthorized)
+      tokenStorage.set({ accessToken: 'old', refreshToken: 'r1', expiresIn: -1 }, true)
+      plainHttp.defaults.adapter = (config) => rejectWith(config, 429)
+      http.defaults.adapter = (config) => ok(config)
+
+      await expect(http.get('/v1/users/me')).rejects.toMatchObject({ status: 429 })
+      expect(tokenStorage.getRefreshToken()).toBe('r1')
+      expect(onUnauthorized).not.toHaveBeenCalled()
+    })
+
+    it('rejects parallel requests and notifies once when the refresh token is refused', async () => {
+      const onUnauthorized = vi.fn()
+      setUnauthorizedHandler(onUnauthorized)
+      tokenStorage.set({ accessToken: 'old', refreshToken: 'r1', expiresIn: -1 }, true)
+      plainHttp.defaults.adapter = (config) => rejectWith(config, 401)
+      const send = vi.fn((config: AxiosRequestConfig) => ok(config))
+      http.defaults.adapter = send
+
+      const results = await Promise.allSettled([http.get('/v1/users/me'), http.get('/v1/posts')])
+
+      expect(results.map((r) => r.status)).toEqual(['rejected', 'rejected'])
+      expect(send).not.toHaveBeenCalled()
+      expect(onUnauthorized).toHaveBeenCalledOnce()
+      expect(tokenStorage.getRefreshToken()).toBeNull()
+    })
+
+    it('does not recreate a session ended while the refresh was in flight', async () => {
+      tokenStorage.set({ accessToken: 'old', refreshToken: 'r1', expiresIn: -1 }, false)
+      plainHttp.defaults.adapter = (config) => {
+        tokenStorage.clear()
+        return ok(config, { accessToken: 'new', refreshToken: 'r2', expiresIn: 900 })
+      }
+      http.defaults.adapter = (config) => ok(config)
+
+      await expect(http.get('/v1/users/me')).rejects.toMatchObject({ status: 401 })
+      expect(tokenStorage.getRefreshToken()).toBeNull()
+    })
+  })
+
+  it('revokeSession posts the refresh token to /v1/token-revocations', async () => {
+    const adapter = vi.fn((config: AxiosRequestConfig) => ok(config))
+    plainHttp.defaults.adapter = adapter
+
+    await revokeSession('r1')
+
+    const config = adapter.mock.calls[0]![0]
+    expect(config.method).toBe('post')
+    expect(config.url).toBe('/v1/token-revocations')
+    expect(JSON.parse(String(config.data))).toEqual({ refreshToken: 'r1' })
   })
 })

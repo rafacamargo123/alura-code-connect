@@ -52,10 +52,15 @@ export const tokenStorage = {
     storage.setItem(KEY, JSON.stringify(toStored(tokens)))
   },
 
-  /** Troca os tokens (rotação do refresh) mantendo onde a sessão estava guardada. */
-  update(tokens: Tokens): void {
-    const storage = read(localStorage) ? localStorage : sessionStorage
+  /**
+   * Troca os tokens (rotação do refresh) onde a sessão ainda existe. Sem sessão (ex.: logout durante o
+   * refresh), não grava nada e retorna false, para não ressuscitar uma sessão encerrada.
+   */
+  update(tokens: Tokens): boolean {
+    const storage = read(localStorage) ? localStorage : read(sessionStorage) ? sessionStorage : null
+    if (!storage) return false
     storage.setItem(KEY, JSON.stringify(toStored(tokens)))
+    return true
   },
 
   clear(): void {

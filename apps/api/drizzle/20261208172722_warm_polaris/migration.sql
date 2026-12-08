@@ -1,0 +1,2 @@
+CREATE INDEX "refresh_tokens_family_expires_idx" ON "refresh_tokens" ("family_expires_at");--> statement-breakpoint
+CREATE INDEX "revoked_refresh_families_expires_idx" ON "revoked_refresh_families" ("family_expires_at");

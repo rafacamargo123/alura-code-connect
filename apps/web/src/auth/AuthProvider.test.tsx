@@ -1,11 +1,13 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import * as authService from '../services/authService.ts'
+import * as http from '../services/http.ts'
 import { tokenStorage } from '../services/tokenStorage.ts'
 import { useAuth } from './AuthContext.ts'
 import { AuthProvider } from './AuthProvider.tsx'
 
 vi.mock('../services/authService.ts')
+vi.mock('../services/http.ts', () => ({ revokeSession: vi.fn(), setUnauthorizedHandler: vi.fn() }))
 
 const user = { id: '1', name: 'Ana', email: 'ana@example.com', createdAt: '2026-01-01T00:00:00Z' }
 
@@ -102,5 +104,20 @@ describe('AuthProvider', () => {
     await userEvent.click(screen.getByRole('button', { name: 'logout' }))
     expect(screen.getByTestId('status')).toHaveTextContent('anonymous')
     expect(tokenStorage.get()).toBeNull()
+  })
+
+  it('revokes the refresh token on the server when logging out', async () => {
+    tokenStorage.set({ accessToken: 'jwt', refreshToken: 'refresh', expiresIn: 900 }, true)
+    vi.mocked(authService.getCurrentUser).mockResolvedValue(user)
+    renderProvider()
+    await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('authenticated'))
+    await userEvent.click(screen.getByRole('button', { name: 'logout' }))
+    expect(http.revokeSession).toHaveBeenCalledWith('refresh')
+  })
+
+  it('does not call the server on logout when there is no session', async () => {
+    renderProvider()
+    await userEvent.click(screen.getByRole('button', { name: 'logout' }))
+    expect(http.revokeSession).not.toHaveBeenCalled()
   })
 })

@@ -49,13 +49,21 @@ async function requestRefresh(rejected?: string): Promise<string | null> {
   if (!refreshToken) return null
   try {
     const { data } = await plainHttp.post<TokenResponse>('/v1/tokens/refresh', { refreshToken })
-    tokenStorage.update(data)
-    return data.accessToken
+    // Sessão encerrada enquanto o refresh estava em andamento: descarta o par novo.
+    return tokenStorage.update(data) ? data.accessToken : null
   } catch (error) {
-    // Refresh token recusado (expirado, já usado, revogado): a sessão acabou.
-    if (error instanceof AxiosError && error.response && error.response.status < 500) {
+    // Só o 401 significa "refresh token recusado" (expirado, já usado, revogado). Qualquer outro erro
+    // (429, 408, 5xx, rede) é transitório: o refresh token ainda vale e a sessão é mantida.
+    if (error instanceof AxiosError && error.response?.status === 401) {
       tokenStorage.clear()
       return null
+    }
+    if (error instanceof AxiosError && error.response) {
+      throw new ApiError({
+        status: error.response.status,
+        title: error.response.statusText,
+        detail: error.message,
+      })
     }
     throw new ApiError({ status: null, title: 'Network Error', detail: String(error) })
   }
@@ -66,22 +74,32 @@ let inFlight: Promise<string | null> | null = null
 /**
  * Renova o access token com o refresh token (uso único, rotacionado). Chamadas simultâneas
  * compartilham a mesma requisição, e o Web Lock evita que duas abas gastem o mesmo token
- * (o que o servidor trataria como roubo e revogaria a sessão).
+ * (o que o servidor trataria como roubo e revogaria a sessão). Se a sessão acabou, o handler de
+ * sessão expirada roda uma única vez, não uma por requisição em paralelo.
+ *
+ * Limitação conhecida: "Duplicar aba" copia o sessionStorage, e as duas abas passam a ter o mesmo
+ * refresh token em storages separados; ao rotacionar em uma, a outra reenvia o token gasto e o
+ * servidor revoga a sessão (reuso). Só afeta sessões sem "lembrar de mim".
  */
 export function refreshSession(rejected?: string): Promise<string | null> {
   inFlight ??= (
     navigator.locks
       ? navigator.locks.request('code-connect.refresh', () => requestRefresh(rejected))
       : requestRefresh(rejected)
-  ).finally(() => {
-    inFlight = null
-  })
+  )
+    .then((token) => {
+      if (!token) unauthorizedHandler?.()
+      return token
+    })
+    .finally(() => {
+      inFlight = null
+    })
   return inFlight
 }
 
 /** Encerra a sessão no servidor (revoga a família do refresh token). Falhas são ignoradas. */
 export async function revokeSession(refreshToken: string): Promise<void> {
-  await plainHttp.delete('/v1/tokens', { data: { refreshToken } }).catch(() => undefined)
+  await plainHttp.post('/v1/token-revocations', { refreshToken }).catch(() => undefined)
 }
 
 http.interceptors.request.use(async (config) => {
@@ -89,7 +107,8 @@ http.interceptors.request.use(async (config) => {
   // Access token expirado, mas há sessão: renova antes de enviar.
   if (!token && tokenStorage.getRefreshToken()) {
     token = await refreshSession()
-    if (!token) unauthorizedHandler?.()
+    // Sessão perdida: rejeita em vez de enviar a requisição como anônima.
+    if (!token) throw new ApiError({ status: 401, title: 'Unauthorized', detail: 'Session expired' })
   }
   if (token) config.headers.set('Authorization', `Bearer ${token}`)
   return config
@@ -125,7 +144,8 @@ http.interceptors.response.use(
     // Só trata como sessão expirada se a requisição levava token (401 do login é credencial inválida).
     if (response.status === 401 && error.config?.headers.has('Authorization')) {
       tokenStorage.clear()
-      unauthorizedHandler?.()
+      // Se o refresh falhou, o handler já rodou em refreshSession.
+      if (!config?._retried) unauthorizedHandler?.()
     }
     throw new ApiError({
       status: response.status,

@@ -1,11 +1,12 @@
 import {
   Body,
   Controller,
-  Delete,
   HttpCode,
   Post,
+  UseGuards,
   UnauthorizedException,
 } from '@nestjs/common';
+import { ThrottlerGuard } from '@nestjs/throttler';
 import { PasswordHasher, Public, TokenService } from '@nestjs/authentication';
 import {
   ApiCreatedResponse,
@@ -27,6 +28,7 @@ import {
 } from './tokens.schemas.js';
 
 @ApiTags('tokens')
+@UseGuards(ThrottlerGuard)
 @Controller('tokens')
 export class TokensController {
   constructor(
@@ -62,12 +64,30 @@ export class TokensController {
     if (!valid || !user) {
       throw new UnauthorizedException('Invalid email or password');
     }
-    return this.tokenService.issue(user.id, { method: 'password' });
+    return pickTokens(
+      await this.tokenService.issue(user.id, { method: 'password' }),
+    );
   }
+}
+
+/** Only the contract fields reach the response, even if the library adds more. */
+function pickTokens({
+  accessToken,
+  refreshToken,
+  expiresIn,
+}: TokenResponse): TokenResponse {
+  return { accessToken, refreshToken, expiresIn };
+}
+
+@ApiTags('tokens')
+@UseGuards(ThrottlerGuard)
+@Controller('token-refreshes')
+export class TokenRefreshesController {
+  constructor(private readonly tokenService: TokenService) {}
 
   /** Rotates a refresh token: the old one is spent, and a new pair is issued. */
   @Public()
-  @Post('refresh')
+  @Post()
   @HttpCode(200)
   @ApiOkResponse({
     description: 'New access and refresh tokens',
@@ -85,12 +105,19 @@ export class TokensController {
     @Body({ schema: refreshTokenBodySchema })
     { refreshToken }: RefreshTokenBody,
   ): Promise<TokenResponse> {
-    return this.tokenService.refresh(refreshToken);
+    return pickTokens(await this.tokenService.refresh(refreshToken));
   }
+}
+
+@ApiTags('tokens')
+@UseGuards(ThrottlerGuard)
+@Controller('token-revocations')
+export class TokenRevocationsController {
+  constructor(private readonly tokenService: TokenService) {}
 
   /** Logout: revokes the session (token family) of the given refresh token. */
   @Public()
-  @Delete()
+  @Post()
   @HttpCode(204)
   @ApiNoContentResponse({ description: 'Session revoked' })
   @ApiUnprocessableEntityResponse({

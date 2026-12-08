@@ -15,7 +15,7 @@ export type RefreshTokenBody = z.infer<typeof refreshTokenBodySchema>;
 
 export const tokenResponseSchema = z.object({
   accessToken: z.string(),
-  /** Opaque and single use: exchange it at `POST /v1/tokens/refresh` for a new pair. */
+  /** Opaque and single use: exchange it at `POST /v1/token-refreshes` for a new pair. */
   refreshToken: z.string(),
   /** Seconds until the access token expires. */
   expiresIn: z.int(),

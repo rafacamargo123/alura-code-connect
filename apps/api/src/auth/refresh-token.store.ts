@@ -36,15 +36,22 @@ export class DrizzleRefreshTokenStore implements RefreshTokenStore {
   }
 
   async saveRefreshToken(record: RefreshTokenRecord): Promise<void> {
-    // Keeps the tables bounded: families past their absolute expiry are gone for good.
-    const now = record.createdAt;
+    await this.db.insert(refreshTokens).values(record);
+    // Keeps the tables bounded (families past their absolute expiry are gone for good),
+    // but only now and then, off the hot path, and a failure never fails the login.
+    if (Math.random() < CLEANUP_PROBABILITY) {
+      await this.deleteExpiredFamilies(record.createdAt).catch(() => undefined);
+    }
+  }
+
+  /** Deletes expired families; both columns are indexed, so these aren't full scans. */
+  async deleteExpiredFamilies(now: Date): Promise<void> {
     await this.db
       .delete(refreshTokens)
       .where(lt(refreshTokens.familyExpiresAt, now));
     await this.db
       .delete(revokedRefreshFamilies)
       .where(lt(revokedRefreshFamilies.familyExpiresAt, now));
-    await this.db.insert(refreshTokens).values(record);
   }
 
   async markRefreshTokenUsed(id: string, at: Date): Promise<boolean> {
@@ -92,6 +99,9 @@ export class DrizzleRefreshTokenStore implements RefreshTokenStore {
     `);
   }
 }
+
+/** Share of saves that also run the expired-family cleanup. */
+const CLEANUP_PROBABILITY = 0.01;
 
 /** Longer than any family's absolute lifetime, for a family with no stored tokens. */
 const REVOCATION_FALLBACK_MS = 366 * 24 * 60 * 60 * 1000;

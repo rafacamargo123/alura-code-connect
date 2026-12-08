@@ -73,7 +73,7 @@ describe('Users profiles (e2e)', () => {
         .send({ title: 'Botões', description: 'x' })
         .expect(201);
       await http()
-        .put(`/v1/users/${julio.id}/follow`)
+        .put(`/v1/users/me/following/${julio.id}`)
         .auth(ana.token, { type: 'bearer' })
         .expect(204);
 
@@ -229,11 +229,11 @@ describe('Users profiles (e2e)', () => {
       const ana = await signUp('ana');
       const follow = () =>
         http()
-          .put(`/v1/users/${julio.id}/follow`)
+          .put(`/v1/users/me/following/${julio.id}`)
           .auth(ana.token, { type: 'bearer' });
       const unfollow = () =>
         http()
-          .delete(`/v1/users/${julio.id}/follow`)
+          .delete(`/v1/users/me/following/${julio.id}`)
           .auth(ana.token, { type: 'bearer' });
 
       await follow().expect(204);
@@ -251,15 +251,15 @@ describe('Users profiles (e2e)', () => {
       const julio = await signUp('julio');
 
       await http()
-        .put(`/v1/users/${julio.id}/follow`)
+        .put(`/v1/users/me/following/${julio.id}`)
         .auth(julio.token, { type: 'bearer' })
         .expect(422);
       await http()
-        .put(`/v1/users/${UNKNOWN_ID}/follow`)
+        .put(`/v1/users/me/following/${UNKNOWN_ID}`)
         .auth(julio.token, { type: 'bearer' })
         .expect(404);
-      await http().put(`/v1/users/${julio.id}/follow`).expect(401);
-      await http().delete(`/v1/users/${julio.id}/follow`).expect(401);
+      await http().put(`/v1/users/me/following/${julio.id}`).expect(401);
+      await http().delete(`/v1/users/me/following/${julio.id}`).expect(401);
     });
   });
 });

@@ -20,11 +20,11 @@ export async function getUserProfile(id: string, signal?: AbortSignal): Promise<
 }
 
 export async function followUser(id: string): Promise<void> {
-  await http.put(`/v1/users/${id}/follow`)
+  await http.put(`/v1/users/me/following/${id}`)
 }
 
 export async function unfollowUser(id: string): Promise<void> {
-  await http.delete(`/v1/users/${id}/follow`)
+  await http.delete(`/v1/users/me/following/${id}`)
 }
 
 export async function updateMyProfile(input: { bio: string | null }): Promise<User> {

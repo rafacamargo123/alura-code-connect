@@ -143,23 +143,7 @@ export class UsersController {
     await this.usersService.removeAvatar(user);
   }
 
-  @Authenticate({ optional: true })
-  @Get(':id')
-  @ApiBearerAuth()
-  @ApiOkResponse({
-    description:
-      'Public profile. `followedByMe` is only meaningful with a valid token.',
-    standardSchema: profileResponseSchema,
-  })
-  @ApiNotFoundResponse({ standardSchema: problemDetailsSchema })
-  getProfile(
-    @Param('id', { schema: userIdParamSchema }) id: string,
-    @CurrentUser() viewer: User | null,
-  ): Promise<ProfileResponse> {
-    return this.usersService.getProfile(id, viewer?.id);
-  }
-
-  @Put(':id/follow')
+  @Put('me/following/:id')
   @HttpCode(204)
   @ApiBearerAuth()
   @ApiNoContentResponse({ description: 'Now following (idempotent)' })
@@ -176,7 +160,7 @@ export class UsersController {
     await this.usersService.follow(user.id, id);
   }
 
-  @Delete(':id/follow')
+  @Delete('me/following/:id')
   @HttpCode(204)
   @ApiBearerAuth()
   @ApiNoContentResponse({ description: 'Not following (idempotent)' })
@@ -187,5 +171,21 @@ export class UsersController {
     @Param('id', { schema: userIdParamSchema }) id: string,
   ): Promise<void> {
     await this.usersService.unfollow(user.id, id);
+  }
+
+  @Authenticate({ optional: true })
+  @Get(':id')
+  @ApiBearerAuth()
+  @ApiOkResponse({
+    description:
+      'Public profile. `followedByMe` is only meaningful with a valid token.',
+    standardSchema: profileResponseSchema,
+  })
+  @ApiNotFoundResponse({ standardSchema: problemDetailsSchema })
+  getProfile(
+    @Param('id', { schema: userIdParamSchema }) id: string,
+    @CurrentUser() viewer: User | null,
+  ): Promise<ProfileResponse> {
+    return this.usersService.getProfile(id, viewer?.id);
   }
 }

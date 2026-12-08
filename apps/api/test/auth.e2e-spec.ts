@@ -1,0 +1,143 @@
+import { Test } from '@nestjs/testing';
+import { INestApplication } from '@nestjs/common';
+import { PasswordHasher } from '@nestjs/authentication';
+import request from 'supertest';
+import { App } from 'supertest/types.js';
+import { AppModule } from './../src/app.module.js';
+import { configureApp } from './../src/setup-app.js';
+
+describe('Auth (e2e)', () => {
+  let app: INestApplication<App>;
+
+  const newUser = {
+    name: 'Ana',
+    email: 'ana@example.com',
+    password: 'secret123',
+  };
+
+  beforeEach(async () => {
+    const moduleFixture = await Test.createTestingModule({
+      imports: [AppModule],
+    })
+      // Cheaper scrypt cost so the tests stay fast.
+      .overrideProvider(PasswordHasher)
+      .useValue(new PasswordHasher({ logN: 10 }))
+      .compile();
+
+    app = configureApp(moduleFixture.createNestApplication());
+    await app.init();
+  });
+
+  afterEach(async () => {
+    await app.close();
+  });
+
+  const register = (body: object = newUser) =>
+    request(app.getHttpServer()).post('/v1/users').send(body);
+
+  const login = (body: object) =>
+    request(app.getHttpServer()).post('/v1/tokens').send(body);
+
+  describe('POST /v1/users', () => {
+    it('creates the user and answers 201 with Location and no password', async () => {
+      const res = await register().expect(201);
+
+      expect(res.body).toEqual({
+        id: expect.any(String),
+        name: newUser.name,
+        email: newUser.email,
+        createdAt: expect.any(String),
+      });
+      expect(res.headers.location).toBe(`/v1/users/${res.body.id}`);
+      expect(JSON.stringify(res.body)).not.toContain(newUser.password);
+    });
+
+    it('answers 409 for an email that is already registered', async () => {
+      await register().expect(201);
+
+      const res = await register({ ...newUser, email: 'ANA@example.com' })
+        .expect(409)
+        .expect('Content-Type', /application\/problem\+json/);
+      expect(res.body).toMatchObject({ status: 409, title: 'Conflict' });
+    });
+
+    it('answers 422 problem+json for an invalid body', async () => {
+      const res = await register({ name: '', email: 'nope', password: '123' })
+        .expect(422)
+        .expect('Content-Type', /application\/problem\+json/);
+
+      expect(res.body).toMatchObject({
+        type: 'about:blank',
+        status: 422,
+        instance: '/v1/users',
+      });
+      expect(res.body.errors).toHaveLength(3);
+    });
+  });
+
+  describe('POST /v1/tokens', () => {
+    beforeEach(async () => {
+      await register().expect(201);
+    });
+
+    it('issues an access token for valid credentials', async () => {
+      const res = await login({
+        email: newUser.email,
+        password: newUser.password,
+      }).expect(201);
+
+      expect(res.body).toEqual({
+        accessToken: expect.any(String),
+        expiresIn: 900,
+      });
+    });
+
+    it('answers 401 for a wrong password', async () => {
+      const res = await login({ email: newUser.email, password: 'wrong-pass' })
+        .expect(401)
+        .expect('Content-Type', /application\/problem\+json/);
+      expect(res.body.detail).toBe('Invalid email or password');
+    });
+
+    it('answers 401 with the same message for an unknown email', async () => {
+      const res = await login({
+        email: 'nobody@example.com',
+        password: newUser.password,
+      }).expect(401);
+      expect(res.body.detail).toBe('Invalid email or password');
+    });
+  });
+
+  describe('GET /v1/users/me', () => {
+    it('answers 401 without a token', async () => {
+      await request(app.getHttpServer())
+        .get('/v1/users/me')
+        .expect(401)
+        .expect('Content-Type', /application\/problem\+json/);
+    });
+
+    it('answers 401 with an invalid token', async () => {
+      await request(app.getHttpServer())
+        .get('/v1/users/me')
+        .auth('not-a-jwt', { type: 'bearer' })
+        .expect(401);
+    });
+
+    it('returns the signed-in user with a valid token', async () => {
+      const { body: created } = await register().expect(201);
+      const {
+        body: { accessToken },
+      } = await login({
+        email: newUser.email,
+        password: newUser.password,
+      }).expect(201);
+
+      const res = await request(app.getHttpServer())
+        .get('/v1/users/me')
+        .auth(accessToken, { type: 'bearer' })
+        .expect(200);
+
+      expect(res.body).toEqual(created);
+    });
+  });
+});

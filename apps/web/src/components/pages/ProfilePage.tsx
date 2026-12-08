@@ -5,10 +5,12 @@ import { ApiError } from '../../services/http.ts'
 import { listPosts, type PostInteraction } from '../../services/postsService.ts'
 import { getUserProfile } from '../../services/usersService.ts'
 import { Pagination } from '../molecules/Pagination.tsx'
-import { Tabs } from '../molecules/Tabs.tsx'
+import { tabId, Tabs } from '../molecules/Tabs.tsx'
 import { FollowButton } from '../organisms/FollowButton.tsx'
 import { PostGrid } from '../organisms/PostGrid.tsx'
 import { ProfileHeader } from '../organisms/ProfileHeader.tsx'
+
+const POSTS_PANEL = 'profile-posts'
 
 type ProfileTab = 'projetos' | 'aprovados' | 'compartilhados'
 
@@ -107,9 +109,12 @@ export function ProfilePage() {
           ]}
           value={tab}
           onChange={changeTab}
+          panelId={POSTS_PANEL}
         />
-        <PostGrid posts={posts.data?.data} loading={posts.loading} error={Boolean(posts.error)} onRetry={posts.reload} />
-        {posts.data && <Pagination page={posts.data.meta.page} totalPages={posts.data.meta.totalPages} onChange={changePage} />}
+        <div role="tabpanel" id={POSTS_PANEL} aria-labelledby={tabId(POSTS_PANEL, tab)} className="flex flex-col gap-8">
+          <PostGrid posts={posts.data?.data} loading={posts.loading} error={Boolean(posts.error)} onRetry={posts.reload} />
+          {posts.data && <Pagination page={posts.data.meta.page} totalPages={posts.data.meta.totalPages} onChange={changePage} />}
+        </div>
       </div>
     </div>
   )

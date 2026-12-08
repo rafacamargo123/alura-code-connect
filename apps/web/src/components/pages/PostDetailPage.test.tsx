@@ -8,14 +8,14 @@ import { PostDetailPage } from './PostDetailPage.tsx'
 
 vi.mock('../../services/postsService.ts')
 
-const user = { id: 'u1', name: 'Ana', email: 'ana@example.com', createdAt: '2026-01-01T00:00:00Z' }
+const user = { id: 'u1', name: 'Ana', email: 'ana@example.com', bio: null, avatarUrl: null, createdAt: '2026-01-01T00:00:00Z' }
 const detail: PostDetail = {
   id: 'p1',
   title: 'Titulo do post',
   description: 'Descrição completa',
   thumbnailUrl: null,
   tags: [{ name: 'React', slug: 'react' }],
-  author: { id: 'u', name: 'julio' },
+  author: { id: 'u', name: 'julio', avatarUrl: null },
   likeCount: 12,
   commentCount: 1,
   shareCount: 4,
@@ -43,7 +43,7 @@ describe('PostDetailPage', () => {
           id: 'c1',
           body: 'Achei muito bom!',
           createdAt: '2026-01-01T00:00:00Z',
-          author: { id: 'u2', name: 'marcia' },
+          author: { id: 'u2', name: 'marcia', avatarUrl: null },
           replies: [],
         },
       ],
@@ -66,7 +66,7 @@ describe('PostDetailPage', () => {
       id: 'c2',
       body: 'Meu comentário',
       createdAt: '2026-01-02T00:00:00Z',
-      author: { id: 'u1', name: 'Ana' },
+      author: { id: 'u1', name: 'Ana', avatarUrl: null },
       replies: [],
     })
     renderPage(makeAuth({ status: 'authenticated', user }))

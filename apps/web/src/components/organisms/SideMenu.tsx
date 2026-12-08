@@ -8,9 +8,12 @@ import { NavItem } from '../molecules/NavItem.tsx'
  * visitantes e "Sair" para quem está autenticado.
  */
 export function SideMenu() {
-  const { status, logout } = useAuth()
+  const { status, user, logout } = useAuth()
   const { pathname } = useLocation()
   const onFeed = pathname === '/' || pathname.startsWith('/posts/')
+  // Perfil ativo no próprio perfil (com ou sem id) e na edição; o perfil dos outros não conta.
+  const onProfile =
+    pathname === '/perfil' || pathname === '/perfil/editar' || (user !== null && pathname === `/perfil/${user.id}`)
 
   return (
     <nav
@@ -30,7 +33,7 @@ export function SideMenu() {
         <NavItem icon="feed" to="/" active={onFeed}>
           Feed
         </NavItem>
-        <NavItem icon="account" disabled>
+        <NavItem icon="account" to="/perfil" active={onProfile}>
           Perfil
         </NavItem>
         <NavItem icon="info" to="/sobre-nos" active={pathname === '/sobre-nos'}>

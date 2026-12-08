@@ -4,14 +4,14 @@ import type { Comment } from '../../services/postsService.ts'
 import { makeAuth, renderWithProviders } from '../../test/renderWithProviders.tsx'
 import { CommentItem } from './CommentItem.tsx'
 
-const user = { id: 'u1', name: 'Ana', email: 'ana@example.com', createdAt: '2026-01-01T00:00:00Z' }
+const user = { id: 'u1', name: 'Ana', email: 'ana@example.com', bio: null, avatarUrl: null, createdAt: '2026-01-01T00:00:00Z' }
 
 const comment: Comment = {
   id: 'c1',
   body: 'Quanto tempo levou?',
   createdAt: '2026-01-01T00:00:00Z',
-  author: { id: 'u2', name: 'gabriel_luz' },
-  replies: [{ id: 'r1', body: 'Uns 3 dias!', createdAt: '2026-01-02T00:00:00Z', author: { id: 'u3', name: 'julio' } }],
+  author: { id: 'u2', name: 'gabriel_luz', avatarUrl: null },
+  replies: [{ id: 'r1', body: 'Uns 3 dias!', createdAt: '2026-01-02T00:00:00Z', author: { id: 'u3', name: 'julio', avatarUrl: null } }],
 }
 
 describe('CommentItem', () => {

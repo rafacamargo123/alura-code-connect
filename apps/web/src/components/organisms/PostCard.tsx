@@ -54,7 +54,7 @@ export function PostCard({ post, variant = 'feed', onTagClick }: PostCardProps) 
         )}
         <div className="mt-auto flex items-end justify-between gap-4">
           <PostActions post={post} />
-          <AuthorBadge name={post.author.name} />
+          <AuthorBadge id={post.author.id} name={post.author.name} avatarUrl={post.author.avatarUrl} />
         </div>
       </div>
     </article>

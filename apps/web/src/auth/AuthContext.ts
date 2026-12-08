@@ -9,6 +9,8 @@ export type AuthContextValue = {
   login: (input: LoginInput & { remember: boolean }) => Promise<void>
   register: (input: RegisterInput & { remember: boolean }) => Promise<void>
   logout: () => void
+  /** Substitui o usuário em memória depois de editar o perfil, sem recarregar a sessão. */
+  updateUser: (user: User) => void
 }
 
 export const AuthContext = createContext<AuthContextValue | null>(null)

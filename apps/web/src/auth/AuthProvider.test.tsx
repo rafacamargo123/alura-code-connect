@@ -9,7 +9,7 @@ import { AuthProvider } from './AuthProvider.tsx'
 vi.mock('../services/authService.ts')
 vi.mock('../services/http.ts', () => ({ revokeSession: vi.fn(), setUnauthorizedHandler: vi.fn() }))
 
-const user = { id: '1', name: 'Ana', email: 'ana@example.com', createdAt: '2026-01-01T00:00:00Z' }
+const user = { id: '1', name: 'Ana', email: 'ana@example.com', bio: null, avatarUrl: null, createdAt: '2026-01-01T00:00:00Z' }
 
 function Probe() {
   const { status, user: current, login, register, logout } = useAuth()

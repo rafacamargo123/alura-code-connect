@@ -7,7 +7,7 @@ import { PostActions } from './PostActions.tsx'
 
 vi.mock('../../services/postsService.ts')
 
-const user = { id: 'u1', name: 'Ana', email: 'ana@example.com', createdAt: '2026-01-01T00:00:00Z' }
+const user = { id: 'u1', name: 'Ana', email: 'ana@example.com', bio: null, avatarUrl: null, createdAt: '2026-01-01T00:00:00Z' }
 const post = { id: 'p1', title: 'Botões', likeCount: 2, likedByMe: false, shareCount: 1, commentCount: 5 }
 
 function renderActions(auth = makeAuth()) {

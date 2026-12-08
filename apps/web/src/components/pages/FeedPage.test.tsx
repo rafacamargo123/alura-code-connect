@@ -13,7 +13,7 @@ const post = (id: string, title: string, tags = [{ name: 'React', slug: 'react' 
   description: `desc ${title}`,
   thumbnailUrl: null,
   tags,
-  author: { id: 'u', name: 'julio' },
+  author: { id: 'u', name: 'julio', avatarUrl: null },
   likeCount: 0,
   commentCount: 0,
   shareCount: 0,

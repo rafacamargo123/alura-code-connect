@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router'
 import { useAuth } from '../../auth/AuthContext.ts'
 import type { Comment, Reply } from '../../services/postsService.ts'
 import { Avatar } from '../atoms/Avatar.tsx'
@@ -13,12 +14,19 @@ type CommentItemProps = {
 }
 
 function CommentLine({ comment, onReply }: { comment: Reply; onReply: () => void }) {
+  const profilePath = `/perfil/${comment.author.id}`
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-start gap-2">
-        <Avatar name={comment.author.name} />
+        {/* A foto repete o link do nome: fora da ordem de tabulação e da árvore de acessibilidade. */}
+        <Link to={profilePath} tabIndex={-1} aria-hidden="true">
+          <Avatar name={comment.author.name} src={comment.author.avatarUrl} />
+        </Link>
         <p className="pt-1 text-sm text-surface">
-          <span className="font-semibold">@{comment.author.name}</span> {comment.body}
+          <Link to={profilePath} className="font-semibold hover:underline">
+            @{comment.author.name}
+          </Link>{' '}
+          {comment.body}
         </p>
       </div>
       <button type="button" onClick={onReply} className="w-fit cursor-pointer text-sm font-semibold text-surface hover:underline">

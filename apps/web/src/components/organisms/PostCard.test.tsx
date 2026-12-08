@@ -15,7 +15,7 @@ const post: PostSummary = {
     { name: 'React', slug: 'react' },
     { name: 'CSS', slug: 'css' },
   ],
-  author: { id: 'u1', name: 'julio' },
+  author: { id: 'u1', name: 'julio', avatarUrl: null },
   likeCount: 3,
   commentCount: 2,
   shareCount: 1,

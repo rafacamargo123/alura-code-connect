@@ -8,12 +8,12 @@ import { CommentList } from './CommentList.tsx'
 
 vi.mock('../../services/postsService.ts')
 
-const user = { id: 'u1', name: 'Ana', email: 'ana@example.com', createdAt: '2026-01-01T00:00:00Z' }
+const user = { id: 'u1', name: 'Ana', email: 'ana@example.com', bio: null, avatarUrl: null, createdAt: '2026-01-01T00:00:00Z' }
 const comment = (id: string, body: string, replies: Comment['replies'] = []): Comment => ({
   id,
   body,
   createdAt: '2026-01-01T00:00:00Z',
-  author: { id: 'u2', name: 'marcia' },
+  author: { id: 'u2', name: 'marcia', avatarUrl: null },
   replies,
 })
 const page = (data: Comment[], p = 1, totalPages = 1): Page<Comment> => ({

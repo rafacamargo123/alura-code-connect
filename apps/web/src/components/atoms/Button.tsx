@@ -4,7 +4,8 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   icon?: ReactNode
   /** `primary`: preenchido; `outline`: contorno verde; `neutral`: contorno cinza; `dark`: contorno escuro (sobre o painel cinza). */
   variant?: 'primary' | 'outline' | 'neutral' | 'dark'
-  size?: 'md' | 'sm'
+  /** `compact`: botão de ação ao lado de títulos (ex.: Seguir no perfil). */
+  size?: 'md' | 'sm' | 'compact'
   /** Ocupa toda a largura do contêiner (padrão). */
   fullWidth?: boolean
 }
@@ -19,6 +20,7 @@ const variants = {
 const sizes = {
   md: 'px-6 py-3',
   sm: 'px-4 py-1 text-sm',
+  compact: 'px-4 py-3 text-lg',
 }
 
 export function Button({

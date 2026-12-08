@@ -43,6 +43,11 @@ describe('Button', () => {
     expect(screen.getByRole('button', { name: 'Descartar' })).not.toHaveClass('bg-primary')
   })
 
+  it('renders the compact size', () => {
+    render(<Button size="compact">Seguir</Button>)
+    expect(screen.getByRole('button', { name: 'Seguir' })).toHaveClass('px-4', 'py-3', 'text-lg')
+  })
+
   it('is full width by default and can shrink to its content', () => {
     render(
       <>

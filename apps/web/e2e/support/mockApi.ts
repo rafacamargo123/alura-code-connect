@@ -12,7 +12,16 @@ const tagList = [
   { name: 'Acessibilidade', slug: 'acessibilidade' },
 ]
 
-const author = { id: 'u1', name: 'julio' }
+const author = { id: 'u1', name: 'julio', avatarUrl: null }
+
+const profile = {
+  ...author,
+  bio: 'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.',
+  createdAt: '2026-01-01T00:00:00Z',
+  postCount: 3,
+  followerCount: 25,
+  followedByMe: false,
+}
 
 const posts = Array.from({ length: 6 }, (_, i) => ({
   id: `00000000-0000-4000-8000-00000000000${i + 1}`,
@@ -46,7 +55,7 @@ const reply = (id: string, name: string, body: string) => ({
   id,
   body,
   createdAt: '2026-01-02T00:00:00Z',
-  author: { id: `u-${name}`, name },
+  author: { id: `u-${name}`, name, avatarUrl: null },
 })
 
 const comments = [
@@ -71,6 +80,7 @@ export async function mockApi(page: Page) {
     if (pathname === '/v1/posts') {
       return route.fulfill(json({ data: posts, meta: { page: 1, limit: 12, total: posts.length, totalPages: 1 } }))
     }
+    if (pathname === `/v1/users/${author.id}`) return route.fulfill(json(profile))
     if (pathname === '/v1/tags') return route.fulfill(json({ data: tagList }))
     if (pathname.endsWith('/comments')) {
       return route.fulfill(json({ data: comments, meta: { page: 1, limit: 20, total: 2, totalPages: 1 } }))
@@ -86,4 +96,5 @@ export async function mockApi(page: Page) {
   })
 }
 
+export const profilePath = `/perfil/${author.id}`
 export const firstPostPath = `/posts/${posts[0]!.id}`

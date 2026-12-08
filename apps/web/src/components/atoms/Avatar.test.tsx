@@ -13,4 +13,21 @@ describe('Avatar', () => {
     const { container } = render(<Avatar name="@marcia" />)
     expect(container.firstElementChild).toHaveTextContent('M')
   })
+
+  it('shows the photo instead of the initial when there is one', () => {
+    const { container } = render(<Avatar name="julio" src="http://files/avatars/a.webp" />)
+    expect(container.querySelector('img')).toHaveAttribute('src', 'http://files/avatars/a.webp')
+    expect(container.firstElementChild).not.toHaveTextContent('J')
+  })
+
+  it('falls back to the initial when the photo is null', () => {
+    const { container } = render(<Avatar name="julio" src={null} />)
+    expect(container.querySelector('img')).not.toBeInTheDocument()
+    expect(container.firstElementChild).toHaveTextContent('J')
+  })
+
+  it('has a larger size for the profile header', () => {
+    const { container } = render(<Avatar name="julio" size="xl" />)
+    expect(container.firstElementChild).toHaveClass('md:size-64')
+  })
 })

@@ -119,9 +119,7 @@ export class PostsController {
   @HttpCode(204)
   @ApiNoContentResponse({ description: 'Share counted' })
   @ApiNotFoundResponse({ standardSchema: problemDetailsSchema })
-  share(
-    @Param('id', { schema: postIdParamSchema }) id: string,
-  ): Promise<void> {
+  share(@Param('id', { schema: postIdParamSchema }) id: string): Promise<void> {
     return this.posts.share(id);
   }
 }

@@ -16,9 +16,16 @@ export class PostsService {
     private readonly disk: StorageDisk,
   ) {}
 
-  async list(query: ListPostsQuery, viewerId?: string): Promise<Page<PostSummary>> {
+  async list(
+    query: ListPostsQuery,
+    viewerId?: string,
+  ): Promise<Page<PostSummary>> {
     const { rows, total } = await this.posts.list(query, viewerId);
-    return toPage(rows.map((row) => this.toSummary(row)), total, query);
+    return toPage(
+      rows.map((row) => this.toSummary(row)),
+      total,
+      query,
+    );
   }
 
   async get(id: string, viewerId?: string): Promise<PostDetail> {
@@ -59,7 +66,13 @@ export class PostsService {
       description: row.description,
       thumbnailUrl: row.thumbnailKey ? this.disk.url(row.thumbnailKey) : null,
       tags: row.tags,
-      author: row.author,
+      author: {
+        id: row.author.id,
+        name: row.author.name,
+        avatarUrl: row.author.avatarKey
+          ? this.disk.url(row.author.avatarKey)
+          : null,
+      },
       likeCount: row.likeCount,
       commentCount: row.commentCount,
       shareCount: row.shareCount,

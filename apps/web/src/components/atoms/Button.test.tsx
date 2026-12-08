@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Button } from './Button.tsx'
+import { buttonClasses } from './buttonClasses.ts'
 
 describe('Button', () => {
   it('renders children and icon', () => {
@@ -43,6 +44,11 @@ describe('Button', () => {
     expect(screen.getByRole('button', { name: 'Descartar' })).not.toHaveClass('bg-primary')
   })
 
+  it('renders the compact size', () => {
+    render(<Button size="compact">Seguir</Button>)
+    expect(screen.getByRole('button', { name: 'Seguir' })).toHaveClass('px-4', 'py-3', 'text-lg')
+  })
+
   it('is full width by default and can shrink to its content', () => {
     render(
       <>
@@ -52,5 +58,19 @@ describe('Button', () => {
     )
     expect(screen.getByRole('button', { name: 'Largo' })).toHaveClass('w-full')
     expect(screen.getByRole('button', { name: 'Curto' })).toHaveClass('w-auto')
+  })
+
+  it('shares its classes with links styled as buttons', () => {
+    render(
+      <a href="/x" className={buttonClasses({ variant: 'neutral', size: 'compact', fullWidth: false })}>
+        Editar
+      </a>,
+    )
+    render(
+      <Button variant="neutral" size="compact" fullWidth={false}>
+        Seguir
+      </Button>,
+    )
+    expect(screen.getByRole('link', { name: 'Editar' }).className).toBe(screen.getByRole('button', { name: 'Seguir' }).className.trim())
   })
 })

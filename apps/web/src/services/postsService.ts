@@ -2,13 +2,15 @@ import { http } from './http.ts'
 
 export type Tag = { name: string; slug: string }
 
+export type PostAuthor = { id: string; name: string; avatarUrl: string | null }
+
 export type PostSummary = {
   id: string
   title: string
   description: string
   thumbnailUrl: string | null
   tags: Tag[]
-  author: { id: string; name: string }
+  author: PostAuthor
   likeCount: number
   commentCount: number
   shareCount: number
@@ -23,15 +25,21 @@ export type Page<T> = { data: T[]; meta: PageMeta }
 
 export type FeedSort = 'recent' | 'popular'
 
+/** `likes`: só posts com curtidas; `shares`: só posts compartilhados. */
+export type PostInteraction = 'likes' | 'shares'
+
 export type FeedQuery = {
   q?: string
   /** Slugs; o post precisa ter todas. */
   tags?: string[]
   sort?: FeedSort
   page?: number
+  /** Só posts deste autor (id). */
+  author?: string
+  has?: PostInteraction
 }
 
-export type Reply = { id: string; body: string; createdAt: string; author: { id: string; name: string } }
+export type Reply = { id: string; body: string; createdAt: string; author: PostAuthor }
 export type Comment = Reply & { replies: Reply[] }
 
 export type NewPost = {
@@ -51,6 +59,8 @@ export async function listPosts(query: FeedQuery, signal?: AbortSignal): Promise
       tags: query.tags?.length ? query.tags.join(',') : undefined,
       sort: query.sort,
       page: query.page,
+      author: query.author,
+      has: query.has,
       limit: FEED_PAGE_SIZE,
     },
     signal,

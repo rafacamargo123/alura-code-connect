@@ -1,16 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import { and, desc, eq, inArray, sql, type SQL } from 'drizzle-orm';
-import {
-  postLikes,
-  postTags,
-  posts,
-  tags,
-  users,
-} from '../database/schema.js';
+import { postLikes, postTags, posts, tags, users } from '../database/schema.js';
 import { offsetOf } from '../common/pagination.js';
 import type { Database } from '../users/users.repository.js';
-import { slugify, type CreatePostInput, type ListPostsQuery } from './posts.schemas.js';
+import {
+  slugify,
+  type CreatePostInput,
+  type ListPostsQuery,
+} from './posts.schemas.js';
 
 export interface PostRow {
   id: string;
@@ -18,7 +16,7 @@ export interface PostRow {
   description: string;
   code: string | null;
   thumbnailKey: string | null;
-  author: { id: string; name: string };
+  author: { id: string; name: string; avatarKey: string | null };
   tags: { name: string; slug: string }[];
   likeCount: number;
   commentCount: number;
@@ -48,6 +46,14 @@ export class PostsRepository {
         inner join ${tags} on ${tags.id} = ${postTags.tagId}
         where ${postTags.postId} = ${posts.id} and ${tags.slug} = ${slug}
       )`);
+    }
+    if (query.author) filters.push(eq(posts.authorId, query.author));
+    if (query.has === 'likes') {
+      filters.push(
+        sql`exists (select 1 from ${postLikes} where ${postLikes.postId} = ${posts.id})`,
+      );
+    } else if (query.has === 'shares') {
+      filters.push(sql`${posts.shareCount} > 0`);
     }
     const where = filters.length ? and(...filters) : undefined;
 
@@ -157,6 +163,7 @@ export class PostsRepository {
         thumbnailKey: posts.thumbnailKey,
         authorId: users.id,
         authorName: users.name,
+        authorAvatarKey: users.avatarKey,
         likeCount: this.likeCountSql(),
         commentCount: sql<number>`(select count(*)::int from comments where comments.post_id = ${posts.id})`,
         shareCount: posts.shareCount,
@@ -170,7 +177,9 @@ export class PostsRepository {
   }
 
   private async withTags(
-    rows: Awaited<ReturnType<ReturnType<PostsRepository['baseSelect']>['limit']>>,
+    rows: Awaited<
+      ReturnType<ReturnType<PostsRepository['baseSelect']>['limit']>
+    >,
   ): Promise<PostRow[]> {
     if (rows.length === 0) return [];
     const tagRows = await this.db
@@ -185,9 +194,9 @@ export class PostsRepository {
       )
       .orderBy(tags.name);
 
-    return rows.map(({ authorId, authorName, ...row }) => ({
+    return rows.map(({ authorId, authorName, authorAvatarKey, ...row }) => ({
       ...row,
-      author: { id: authorId, name: authorName },
+      author: { id: authorId, name: authorName, avatarKey: authorAvatarKey },
       tags: tagRows
         .filter((t) => t.postId === row.id)
         .map(({ name, slug }) => ({ name, slug })),

@@ -4,7 +4,25 @@ import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { comments, users } from '../database/schema.js';
 import { offsetOf, type PaginationQuery } from '../common/pagination.js';
 import type { Database } from '../users/users.repository.js';
-import type { CommentResponse, ReplyResponse } from './comments.schemas.js';
+
+export interface AuthorData {
+  id: string;
+  name: string;
+  avatarKey: string | null;
+}
+
+/** A reply as stored; the service turns `author.avatarKey` into a public URL. */
+export interface ReplyData {
+  id: string;
+  body: string;
+  createdAt: string;
+  author: AuthorData;
+}
+
+export interface CommentData extends ReplyData {
+  postId: string;
+  replies: ReplyData[];
+}
 
 export interface CommentRow {
   id: string;
@@ -18,11 +36,16 @@ const toReply = (row: {
   createdAt: Date;
   authorId: string;
   authorName: string;
-}): ReplyResponse => ({
+  authorAvatarKey: string | null;
+}): ReplyData => ({
   id: row.id,
   body: row.body,
   createdAt: row.createdAt.toISOString(),
-  author: { id: row.authorId, name: row.authorName },
+  author: {
+    id: row.authorId,
+    name: row.authorName,
+    avatarKey: row.authorAvatarKey,
+  },
 });
 
 /** PostgreSQL storage for comments and their replies. */
@@ -56,10 +79,8 @@ export class CommentsRepository {
     return row;
   }
 
-  async findById(id: string): Promise<(CommentResponse & { postId: string }) | undefined> {
-    const row = await this.selectComments()
-      .where(eq(comments.id, id))
-      .limit(1);
+  async findById(id: string): Promise<CommentData | undefined> {
+    const row = await this.selectComments().where(eq(comments.id, id)).limit(1);
     const [comment] = await this.withReplies(row);
     return comment;
   }
@@ -68,8 +89,11 @@ export class CommentsRepository {
   async listForPost(
     postId: string,
     pagination: PaginationQuery,
-  ): Promise<{ rows: CommentResponse[]; total: number }> {
-    const topLevel = and(eq(comments.postId, postId), isNull(comments.parentId));
+  ): Promise<{ rows: CommentData[]; total: number }> {
+    const topLevel = and(
+      eq(comments.postId, postId),
+      isNull(comments.parentId),
+    );
     const [{ total } = { total: 0 }] = await this.db
       .select({ total: sql<number>`count(*)::int` })
       .from(comments)
@@ -94,14 +118,17 @@ export class CommentsRepository {
         createdAt: comments.createdAt,
         authorId: users.id,
         authorName: users.name,
+        authorAvatarKey: users.avatarKey,
       })
       .from(comments)
       .innerJoin(users, eq(users.id, comments.authorId));
   }
 
   private async withReplies(
-    rows: Awaited<ReturnType<ReturnType<CommentsRepository['selectComments']>['limit']>>,
-  ): Promise<(CommentResponse & { postId: string })[]> {
+    rows: Awaited<
+      ReturnType<ReturnType<CommentsRepository['selectComments']>['limit']>
+    >,
+  ): Promise<CommentData[]> {
     if (rows.length === 0) return [];
     const replies = await this.selectComments()
       .where(
@@ -114,9 +141,7 @@ export class CommentsRepository {
     return rows.map((row) => ({
       ...toReply(row),
       postId: row.postId,
-      replies: replies
-        .filter((r) => r.parentId === row.id)
-        .map(toReply),
+      replies: replies.filter((r) => r.parentId === row.id).map(toReply),
     }));
   }
 }

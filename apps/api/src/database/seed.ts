@@ -1,5 +1,5 @@
 /**
- * Fills the database with mock users, posts, tags, likes and comments, and uploads the
+ * Fills the database with mock users (with bios and followers), posts, tags, likes and comments, and uploads the
  * sample thumbnails to S3. Safe to re-run: it replaces what a previous run created.
  *
  *   pnpm api:db:seed
@@ -12,6 +12,7 @@ import { like } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import {
   comments,
+  follows,
   postLikes,
   postTags,
   posts,
@@ -35,7 +36,23 @@ const SEED_PASSWORD = 'codeconnect123';
 const POST_COUNT = 40;
 const THUMBNAIL_COUNT = 6;
 
-const AUTHORS = ['julio', 'marcia', 'gabriel_luz', 'marcela.lins', 'ana', 'rafael'];
+const AUTHORS = [
+  'julio',
+  'marcia',
+  'gabriel_luz',
+  'marcela.lins',
+  'ana',
+  'rafael',
+];
+
+const BIOS = [
+  'Desenvolvedor front-end apaixonado por acessibilidade e design systems.',
+  'Back-end com Node.js e PostgreSQL. Gosto de APIs bem desenhadas.',
+  'Full stack em busca de projetos open source para contribuir.',
+  'Designer que aprendeu a programar. Compartilho o que construo.',
+  'Estudando React e TypeScript todos os dias. Feedbacks são bem-vindos!',
+  'Tech lead, mentora e eterna aprendiz de CSS.',
+];
 
 const TAGS = [
   'React',
@@ -63,7 +80,13 @@ const SUBJECTS = [
   'Lista de tarefas',
 ];
 
-const VARIATIONS = ['em React', 'responsivo', 'acessível', 'com animações', 'minimalista'];
+const VARIATIONS = [
+  'em React',
+  'responsivo',
+  'acessível',
+  'com animações',
+  'minimalista',
+];
 
 const SNIPPETS = [
   `const pluckDeep = key => obj => key.split('.').reduce((accum, key) => accum[key], obj)
@@ -154,13 +177,29 @@ async function main() {
   const authors = await db
     .insert(users)
     .values(
-      AUTHORS.map((name) => ({
+      AUTHORS.map((name, i) => ({
         name,
+        bio: BIOS[i % BIOS.length],
         email: `${name}${SEED_EMAIL_DOMAIN}`,
         passwordHash,
       })),
     )
     .returning({ id: users.id });
+
+  // Everyone follows a random subset of the others (never themselves).
+  await db.insert(follows).values(
+    authors.flatMap((follower) =>
+      faker.helpers
+        .arrayElements(
+          authors.filter((a) => a.id !== follower.id),
+          { min: 1, max: authors.length - 1 },
+        )
+        .map((followee) => ({
+          followerId: follower.id,
+          followeeId: followee.id,
+        })),
+    ),
+  );
 
   const tagRows = await db
     .insert(tags)
@@ -191,7 +230,10 @@ async function main() {
       .insert(postTags)
       .values(postTagIds.map((t) => ({ postId, tagId: t.id })));
 
-    const likers = faker.helpers.arrayElements(authors, { min: 0, max: authors.length });
+    const likers = faker.helpers.arrayElements(authors, {
+      min: 0,
+      max: authors.length,
+    });
     if (likers.length > 0) {
       await db
         .insert(postLikes)

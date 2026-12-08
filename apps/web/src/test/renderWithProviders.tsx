@@ -10,6 +10,7 @@ export function makeAuth(overrides: Partial<AuthContextValue> = {}): AuthContext
     login: vi.fn().mockResolvedValue(undefined),
     register: vi.fn().mockResolvedValue(undefined),
     logout: vi.fn(),
+    updateUser: vi.fn(),
     ...overrides,
   }
 }

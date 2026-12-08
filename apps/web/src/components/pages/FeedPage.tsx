@@ -4,10 +4,13 @@ import { useFeedQuery } from '../../hooks/useFeedQuery.ts'
 import { useFetch } from '../../hooks/useFetch.ts'
 import { listPosts, listTags, type Tag } from '../../services/postsService.ts'
 import { FeedTabs } from '../molecules/FeedTabs.tsx'
+import { tabId } from '../molecules/tabId.ts'
 import { Pagination } from '../molecules/Pagination.tsx'
 import { SearchBox } from '../molecules/SearchBox.tsx'
 import { TagFilterBar } from '../molecules/TagFilterBar.tsx'
 import { PostGrid } from '../organisms/PostGrid.tsx'
+
+const POSTS_PANEL = 'feed-posts'
 
 /** Feed de posts: busca full text (no backend), filtro por tags, abas e paginação. Público. */
 export function FeedPage() {
@@ -16,6 +19,7 @@ export function FeedPage() {
   const { query } = feed
   // Ao sair da conta o feed é recarregado para limpar os "curtidos por mim".
   const anonymous = status === 'anonymous'
+  const sort = query.sort ?? 'recent'
 
   const posts = useFetch(
     (signal) => listPosts(query, signal),
@@ -45,15 +49,17 @@ export function FeedPage() {
         />
       </div>
       <div className="flex flex-col gap-8">
-        <FeedTabs value={query.sort ?? 'recent'} onChange={feed.setSort} />
-        <PostGrid
-          posts={posts.data?.data}
-          loading={posts.loading}
-          error={Boolean(posts.error)}
-          onRetry={posts.reload}
-          onTagClick={feed.addTag}
-        />
-        {posts.data && <Pagination page={posts.data.meta.page} totalPages={posts.data.meta.totalPages} onChange={feed.setPage} />}
+        <FeedTabs value={sort} onChange={feed.setSort} panelId={POSTS_PANEL} />
+        <div role="tabpanel" id={POSTS_PANEL} aria-labelledby={tabId(POSTS_PANEL, sort)} className="flex flex-col gap-8">
+          <PostGrid
+            posts={posts.data?.data}
+            loading={posts.loading}
+            error={Boolean(posts.error)}
+            onRetry={posts.reload}
+            onTagClick={feed.addTag}
+          />
+          {posts.data && <Pagination page={posts.data.meta.page} totalPages={posts.data.meta.totalPages} onChange={feed.setPage} />}
+        </div>
       </div>
     </div>
   )

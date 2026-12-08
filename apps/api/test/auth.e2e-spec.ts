@@ -73,6 +73,8 @@ describe('Auth (e2e)', () => {
         id: expect.any(String),
         name: newUser.name,
         email: newUser.email,
+        bio: null,
+        avatarUrl: null,
         createdAt: expect.any(String),
       });
       expect(res.headers.location).toBe(`/v1/users/${res.body.id}`);

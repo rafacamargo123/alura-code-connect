@@ -9,6 +9,9 @@ const WEBP_QUALITY = 80;
 /** Rejects decompression bombs: a tiny file can declare a gigantic canvas. */
 const MAX_INPUT_PIXELS = 40_000_000;
 
+/** Avatars are shown as circles up to ~254px; 512px covers HiDPI screens. */
+export const AVATAR_SIZE = { width: 512, height: 512 } as const;
+
 export const PROCESSED_CONTENT_TYPE = 'image/webp';
 
 const ACCEPTED_FORMATS: Record<string, string> = {
@@ -45,8 +48,15 @@ export class ImageProcessor implements OnApplicationShutdown {
    * keeps serving the raw upload; then the object is replaced in place, so the URL
    * stored in posts never changes.
    */
-  enqueue(key: string, input: Buffer): void {
-    const job = this.process(key, input)
+  enqueue(
+    key: string,
+    input: Buffer,
+    size: { width: number; height: number } = {
+      width: MAX_WIDTH,
+      height: MAX_HEIGHT,
+    },
+  ): void {
+    const job = this.process(key, input, size)
       .catch((error: unknown) => {
         // The raw image stays in place, so the post still shows something.
         this.logger.error(
@@ -67,10 +77,14 @@ export class ImageProcessor implements OnApplicationShutdown {
     await this.idle();
   }
 
-  private async process(key: string, input: Buffer): Promise<void> {
+  private async process(
+    key: string,
+    input: Buffer,
+    size: { width: number; height: number },
+  ): Promise<void> {
     const output = await sharp(input, { limitInputPixels: MAX_INPUT_PIXELS })
       .rotate() // applies EXIF orientation before the metadata is dropped
-      .resize(MAX_WIDTH, MAX_HEIGHT, {
+      .resize(size.width, size.height, {
         fit: 'cover', // the site shows thumbnails with object-cover: crop to the same ratio
         withoutEnlargement: true,
       })
@@ -79,7 +93,15 @@ export class ImageProcessor implements OnApplicationShutdown {
 
     // Keep the raw image if re-encoding didn't make it smaller (e.g. a tiny, already optimized file).
     if (output.length >= input.length) {
-      this.logger.log(`Kept ${key} as uploaded (${input.length}B <= ${output.length}B)`);
+      this.logger.log(
+        `Kept ${key} as uploaded (${input.length}B <= ${output.length}B)`,
+      );
+      return;
+    }
+    // The object may have been deleted while we worked (e.g. the avatar was replaced):
+    // writing it back would leave an orphan nothing points to.
+    if (!(await this.disk.exists(key))) {
+      this.logger.log(`Skipped ${key}: deleted before processing finished`);
       return;
     }
     await this.disk.put(key, output, { contentType: PROCESSED_CONTENT_TYPE });

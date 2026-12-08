@@ -12,7 +12,7 @@ const make = (id: string, title: string): PostSummary => ({
   description: 'desc',
   thumbnailUrl: null,
   tags: [],
-  author: { id: 'u', name: 'ana' },
+  author: { id: 'u', name: 'ana', avatarUrl: null },
   likeCount: 0,
   commentCount: 0,
   shareCount: 0,

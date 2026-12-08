@@ -1,11 +1,22 @@
+import { Link } from 'react-router'
 import { Avatar } from '../atoms/Avatar.tsx'
 
-/** Avatar + @usuário do autor do post ou do comentário. */
-export function AuthorBadge({ name, className = '' }: { name: string; className?: string }) {
+type AuthorBadgeProps = {
+  id: string
+  name: string
+  avatarUrl?: string | null
+  className?: string
+}
+
+/** Avatar + @usuário do autor do post; leva ao perfil dele. O nome acessível é o texto visível. */
+export function AuthorBadge({ id, name, avatarUrl, className = '' }: AuthorBadgeProps) {
   return (
-    <span className={`inline-flex items-center gap-2 text-sm font-semibold text-mid-gray ${className}`}>
-      <Avatar name={name} />
+    <Link
+      to={`/perfil/${id}`}
+      className={`inline-flex items-center gap-2 text-sm font-semibold text-mid-gray hover:text-text ${className}`}
+    >
+      <Avatar name={name} src={avatarUrl} />
       <span>@{name}</span>
-    </span>
+    </Link>
   )
 }

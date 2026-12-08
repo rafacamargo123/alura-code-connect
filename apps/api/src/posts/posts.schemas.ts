@@ -19,10 +19,21 @@ export const listPostsQuerySchema = paginationQuerySchema.extend({
     .optional()
     .transform((value) =>
       value
-        ? [...new Set(value.split(',').map((s) => s.trim()).filter(Boolean))]
+        ? [
+            ...new Set(
+              value
+                .split(',')
+                .map((s) => s.trim())
+                .filter(Boolean),
+            ),
+          ]
         : [],
     ),
   sort: z.enum(['recent', 'popular']).default('recent'),
+  /** Only posts written by this user. */
+  author: z.uuid().optional(),
+  /** Only posts that got at least one like, or at least one share. */
+  has: z.enum(['likes', 'shares']).optional(),
 });
 
 export type ListPostsQuery = z.infer<typeof listPostsQuerySchema>;
@@ -57,7 +68,11 @@ export const postSummarySchema = z.object({
   description: z.string(),
   thumbnailUrl: z.string().nullable(),
   tags: z.array(tagSchema),
-  author: z.object({ id: z.uuid(), name: z.string() }),
+  author: z.object({
+    id: z.uuid(),
+    name: z.string(),
+    avatarUrl: z.string().nullable(),
+  }),
   likeCount: z.int(),
   commentCount: z.int(),
   shareCount: z.int(),

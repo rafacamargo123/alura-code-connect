@@ -48,7 +48,7 @@ async function requestRefresh(rejected?: string): Promise<string | null> {
   const refreshToken = tokenStorage.getRefreshToken()
   if (!refreshToken) return null
   try {
-    const { data } = await plainHttp.post<TokenResponse>('/v1/tokens/refresh', { refreshToken })
+    const { data } = await plainHttp.post<TokenResponse>('/v1/token-refreshes', { refreshToken })
     // Sessão encerrada enquanto o refresh estava em andamento: descarta o par novo.
     return tokenStorage.update(data) ? data.accessToken : null
   } catch (error) {

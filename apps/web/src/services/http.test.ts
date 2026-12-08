@@ -116,6 +116,7 @@ describe('http', () => {
       await Promise.all([http.get('/v1/users/me'), http.get('/v1/posts')])
 
       expect(refresh).toHaveBeenCalledOnce()
+      expect(refresh.mock.calls[0]![0].url).toBe('/v1/token-refreshes')
       expect(JSON.parse(String(refresh.mock.calls[0]![0].data))).toEqual({ refreshToken: 'r1' })
       expect(String(captured?.headers?.Authorization)).toBe('Bearer new')
       expect(tokenStorage.getRefreshToken()).toBe('r2')

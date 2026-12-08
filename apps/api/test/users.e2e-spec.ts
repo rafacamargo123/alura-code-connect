@@ -122,6 +122,23 @@ describe('Users profiles (e2e)', () => {
       expect(profile.body.bio).toBe('Dev front-end');
     });
 
+    it('keeps the current bio when it is omitted (partial update)', async () => {
+      const julio = await signUp('julio');
+      await http()
+        .patch('/v1/users/me')
+        .auth(julio.token, { type: 'bearer' })
+        .send({ bio: 'Dev front-end' })
+        .expect(200);
+
+      const res = await http()
+        .patch('/v1/users/me')
+        .auth(julio.token, { type: 'bearer' })
+        .send({})
+        .expect(200);
+
+      expect(res.body.bio).toBe('Dev front-end');
+    });
+
     it('rejects a bio over 500 characters and anonymous calls', async () => {
       const julio = await signUp('julio');
 

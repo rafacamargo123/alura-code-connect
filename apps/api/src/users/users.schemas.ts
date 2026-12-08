@@ -11,6 +11,7 @@ export type CreateUserInput = z.infer<typeof createUserSchema>;
 
 export const userIdParamSchema = z.uuid();
 
+/** Partial update: omitted fields keep their current value. */
 export const updateProfileSchema = z.object({
   /** An empty bio is stored as `null`. */
   bio: z
@@ -18,7 +19,8 @@ export const updateProfileSchema = z.object({
     .trim()
     .max(500)
     .nullable()
-    .transform((bio) => bio || null),
+    .transform((bio) => bio || null)
+    .optional(),
 });
 
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;

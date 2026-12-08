@@ -61,9 +61,10 @@ export class UsersService {
 
   async updateProfile(
     user: User,
-    { bio }: UpdateProfileInput,
+    input: UpdateProfileInput,
   ): Promise<UserResponse> {
-    const updated = await this.users.updateProfile(user.id, { bio });
+    const patch = input.bio === undefined ? {} : { bio: input.bio };
+    const updated = await this.users.updateProfile(user.id, patch);
     return this.toResponse(updated ?? user);
   }
 

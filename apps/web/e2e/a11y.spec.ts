@@ -5,7 +5,7 @@ import { expect, test } from '@playwright/test'
 const WCAG_AA_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 
 const pages = [
-  { name: 'Login', path: '/' },
+  { name: 'Login', path: '/login' },
   { name: 'Cadastro', path: '/cadastro' },
 ]
 

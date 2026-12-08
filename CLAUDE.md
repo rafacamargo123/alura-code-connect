@@ -19,6 +19,7 @@ Run from the repo root (scripts proxy to the apps via `pnpm --filter`):
 - `pnpm dev` — runs web and api dev servers in parallel
 - `pnpm web:dev` / `pnpm api:dev` — one app only
 - `pnpm build` / `pnpm lint` — all apps (`web:build`, `api:build`, `web:lint`, `api:lint` for one)
+- `pnpm web:preview` — serve the web production build locally
 - `pnpm api:test` — API unit tests (Vitest)
 
 Inside `apps/api`:
@@ -31,15 +32,15 @@ Web: `pnpm web:test` (Vitest + Testing Library, jsdom). Its build is `tsc -b && 
 
 ## Git
 
-Conventional Commits for the whole repo (both apps): `type(scope): description`, with types such as `feat`, `fix`, `refactor`, `test`, `docs`, `chore`, `build`, `ci`. Use the app as scope when relevant (`feat(api): ...`, `fix(web): ...`). Mark breaking changes with `!` or a `BREAKING CHANGE:` footer.
+Conventional Commits for the whole repo (both apps): `type(scope): description`, with types such as `feat`, `fix`, `refactor`, `test`, `docs`, `chore`, `build`, `ci`. Use the app as scope when relevant (`feat(api): ...`, `fix(web): ...`), or `root` for repo-level changes (`chore(root): update pnpm`). Mark breaking changes with `!` or a `BREAKING CHANGE:` footer.
 
 ## Web conventions (`apps/web`)
 
 - **Atomic Design**: organize components as `atoms` → `molecules` → `organisms` → `templates` → `pages`. Lower levels never import from higher ones (an atom can't import a molecule). Put new components at the lowest level that fits.
 - **Tailwind CSS** for all styling; avoid custom CSS files and inline styles except for genuinely dynamic values. Tailwind v4 is configured CSS-first (`@theme` tokens in `src/index.css`, `@tailwindcss/vite` plugin).
-- **Colors**: never write hex values or arbitrary color classes (`bg-[#171d1f]`) in components. Colors live in the `@theme` block of `src/index.css`, which extends (does not replace) Tailwind's default palette: a design palette named after the Figma styles (`graphite`, `dark-gray`, `mid-gray`, `offwhite`, `petrol`, `highlight-green`, `silver`) plus semantic roles that alias it via `var()` (`page`, `surface`, `field`, `text`, `primary`, `muted`). Prefer the semantic role in components; when a Figma color is missing, add it to the palette first, then use it.
-- **Font sizes and spacing**: don't create custom font-size tokens or arbitrary values (`text-[15px]`). Map Figma sizes to the nearest default Tailwind token (12.5px → `text-xs`, 15px → `text-sm`, 18px → `text-lg`, 22px → `text-2xl`, 31px → `text-3xl`; on a tie keep the token already used for that role). Likewise prefer scale tokens (`rounded-4xl`, `max-h-160`, `w-32`) over arbitrary values; use arbitrary values only for genuinely design-specific geometry with no token (e.g. decorative background sizes/insets).
-- **Every component must have a test** covering its essential usage (renders with its main props, key interaction/state). Keep the test beside the component. A component without a test is incomplete.
+- **Colors**: never write hex values or arbitrary color classes (`bg-[#171d1f]`) in components. Colors live in the `@theme` block of `src/index.css`, which extends (does not replace) Tailwind's default palette: a design palette named after the Figma styles (`graphite`, `dark-gray`, `mid-gray`, `offwhite`, `petrol`, `highlight-green`, `silver`) plus semantic roles that alias it via `var()` (`page`, `surface`, `field`, `text`, `primary`, `muted`). Prefer the semantic role in components; when a Figma color is missing, add it to the palette first, then use it. Roles: `page` = page background, `surface` = cards/modals, `field` = inputs/checkboxes, `text` = main text, `primary` = primary accent (buttons, links, focus rings), `muted` = secondary text. Text on a `primary` background (e.g. the primary button label) uses `petrol`.
+- **Font sizes and spacing**: don't create custom font-size tokens or arbitrary values (`text-[15px]`). Map Figma sizes to the nearest default Tailwind token (12.5px → `text-xs`, 15px → `text-sm`, 18px → `text-lg`, 22px → `text-2xl`, 31px → `text-3xl`; on a tie keep the token already used for that role). By role: page titles → `text-3xl`, subtitles → `text-2xl`, body text/labels → `text-lg`, secondary text → `text-sm`, small labels → `text-xs`. Likewise prefer scale tokens (`rounded-4xl`, `max-h-160`, `w-32`) over arbitrary values; use arbitrary values only for genuinely design-specific geometry with no token (e.g. decorative background sizes/insets).
+- **Every component must have a test** covering its essential usage (renders with its main props, key interaction/state, accessibility where applicable — accessible names, roles, labels). Keep the test beside the component as `ComponentName.test.tsx`. A component without a test is incomplete.
 
 ## API conventions (see `apps/api/AGENTS.md`)
 
@@ -47,12 +48,12 @@ Conventional Commits for the whole repo (both apps): `type(scope): description`,
 
 Follow REST principles strictly:
 
-- Resource-oriented URLs: plural nouns, no verbs (`/users/:id/posts`, not `/getUserPosts`); lowercase, hyphenated; nest only to express real ownership.
+- Resource-oriented URLs: plural nouns, no verbs (`/users/:id/posts`, not `/getUserPosts`); lowercase, hyphenated; nest only to express real ownership, and never deeper than two levels.
 - Use HTTP methods by semantics: `GET` (safe, idempotent, no body), `POST` (create → `201` + `Location` header), `PUT` (full replace, idempotent), `PATCH` (partial update), `DELETE` (idempotent, `204`).
 - Correct status codes: `200`, `201`, `204`, `400` (malformed), `401`/`403` (unauthenticated/unauthorized), `404`, `409` (conflict), `422` (validation), `429`; never `200` with an error body.
 - Stateless: no server-side session state; each request carries what it needs.
 - Consistent error format across all endpoints (suggest RFC 9457 `application/problem+json`).
-- Collections: pagination, filtering and sorting via query params; never return unbounded lists.
+- Collections: pagination (`?page=1&limit=20`), filtering and sorting via query params; never return unbounded lists.
 - Content negotiation via `Accept`/`Content-Type` (JSON by default); use caching headers (`ETag`, `Cache-Control`) where applicable.
 - Version the API (e.g. URI prefix `/v1`) before introducing breaking changes.
 

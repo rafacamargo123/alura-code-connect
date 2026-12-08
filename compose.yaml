@@ -16,5 +16,26 @@ services:
       timeout: 5s
       retries: 10
 
+  dbgate:
+    image: dbgate/dbgate:latest
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - '2999:3000'
+    environment:
+      CONNECTIONS: con1
+      LABEL_con1: code_connect
+      ENGINE_con1: postgres@dbgate-plugin-postgres
+      SERVER_con1: postgres
+      PORT_con1: 5432
+      USER_con1: postgres
+      PASSWORD_con1: postgres
+      DATABASE_con1: code_connect
+    volumes:
+      - dbgate-data:/root/.dbgate
+
 volumes:
   postgres-data:
+  dbgate-data:

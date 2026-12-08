@@ -80,16 +80,27 @@ export class UsersService {
     // The raw upload is served from `key` until the background job replaces it with
     // the optimized WebP (same approach as post thumbnails).
     await this.disk.put(key, file, { contentType: mimeType });
+    let replaced: Awaited<ReturnType<UsersRepository['replaceAvatarKey']>>;
+    try {
+      replaced = await this.users.replaceAvatarKey(user.id, key);
+    } catch (error) {
+      await this.deleteAvatarObject(key);
+      throw error;
+    }
+    if (!replaced) {
+      await this.deleteAvatarObject(key);
+      throw new NotFoundException('User not found');
+    }
     this.images.enqueue(key, file, AVATAR_SIZE);
-    const updated = await this.users.updateProfile(user.id, { avatarKey: key });
-    await this.deleteAvatarObject(user.avatarKey);
-    return this.toResponse(updated ?? user);
+    // Delete the key the database actually held, not the one read with the request:
+    // with concurrent uploads, each one deletes exactly the object it replaced.
+    await this.deleteAvatarObject(replaced.previousKey);
+    return this.toResponse(replaced.user);
   }
 
   async removeAvatar(user: User): Promise<void> {
-    if (!user.avatarKey) return;
-    await this.users.updateProfile(user.id, { avatarKey: null });
-    await this.deleteAvatarObject(user.avatarKey);
+    const replaced = await this.users.replaceAvatarKey(user.id, null);
+    await this.deleteAvatarObject(replaced?.previousKey ?? null);
   }
 
   async follow(followerId: string, followeeId: string): Promise<void> {

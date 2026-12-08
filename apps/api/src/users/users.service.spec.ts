@@ -164,6 +164,53 @@ describe('UsersService', () => {
       });
     });
 
+    it('keeps exactly one avatar object when uploads race', async () => {
+      const ana = await service.register(input);
+      const png = await sharp({
+        create: { width: 8, height: 8, channels: 3, background: '#fff' },
+      })
+        .png()
+        .toBuffer();
+      const initial = await service.setAvatar(ana, png);
+      await images.idle();
+      // Both requests start from the same (stale) user, as concurrent requests would.
+      const stale = {
+        ...ana,
+        avatarKey: initial.avatarUrl!.split('/bucket/')[1]!,
+      };
+
+      await Promise.all([
+        service.setAvatar(stale, png),
+        service.setAvatar(stale, png),
+      ]);
+      await images.idle();
+
+      const keys: string[] = [];
+      for await (const entry of disk.listAll({ prefix: 'avatars/' })) {
+        keys.push(entry.key);
+      }
+      const profile = await service.getProfile(ana.id);
+      expect(keys).toHaveLength(1);
+      expect(profile.avatarUrl).toBe(`http://files.test/bucket/${keys[0]}`);
+    });
+
+    it('does not write back an avatar deleted while it was being processed', async () => {
+      const ana = await service.register(input);
+      const png = await sharp({
+        create: { width: 64, height: 64, channels: 3, background: '#fff' },
+      })
+        .png()
+        .toBuffer();
+
+      const first = await service.setAvatar(ana, png);
+      // Removed before the background job finishes.
+      await service.removeAvatar(ana);
+      await images.idle();
+
+      const firstKey = first.avatarUrl!.split('/bucket/')[1]!;
+      await expect(disk.exists(firstKey)).resolves.toBe(false);
+    });
+
     it('rejects bytes that are not an image with 422', async () => {
       const ana = await service.register(input);
 

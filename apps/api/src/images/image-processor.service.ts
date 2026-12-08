@@ -98,6 +98,12 @@ export class ImageProcessor implements OnApplicationShutdown {
       );
       return;
     }
+    // The object may have been deleted while we worked (e.g. the avatar was replaced):
+    // writing it back would leave an orphan nothing points to.
+    if (!(await this.disk.exists(key))) {
+      this.logger.log(`Skipped ${key}: deleted before processing finished`);
+      return;
+    }
     await this.disk.put(key, output, { contentType: PROCESSED_CONTENT_TYPE });
     this.logger.log(`Compressed ${key}: ${input.length}B -> ${output.length}B`);
   }

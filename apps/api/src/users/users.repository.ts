@@ -94,6 +94,30 @@ export class UsersRepository {
     return user;
   }
 
+  /**
+   * Sets the avatar key and returns the one it replaced, atomically: the row lock makes
+   * concurrent replacements see each other's key, so every replaced object gets deleted.
+   */
+  async replaceAvatarKey(
+    id: string,
+    avatarKey: string | null,
+  ): Promise<{ user: User; previousKey: string | null } | undefined> {
+    return this.db.transaction(async (tx) => {
+      const [current] = await tx
+        .select({ avatarKey: users.avatarKey })
+        .from(users)
+        .where(eq(users.id, id))
+        .for('update');
+      if (!current) return undefined;
+      const [user] = await tx
+        .update(users)
+        .set({ avatarKey })
+        .where(eq(users.id, id))
+        .returning();
+      return { user: user!, previousKey: current.avatarKey };
+    });
+  }
+
   async follow(followerId: string, followeeId: string): Promise<void> {
     await this.db
       .insert(follows)

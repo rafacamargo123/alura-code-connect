@@ -38,9 +38,9 @@ export class DrizzleRefreshTokenStore implements RefreshTokenStore {
   async saveRefreshToken(record: RefreshTokenRecord): Promise<void> {
     await this.db.insert(refreshTokens).values(record);
     // Keeps the tables bounded (families past their absolute expiry are gone for good),
-    // but only now and then, off the hot path, and a failure never fails the login.
+    // but only now and then, without blocking the response, and a failure never fails the login.
     if (Math.random() < CLEANUP_PROBABILITY) {
-      await this.deleteExpiredFamilies(record.createdAt).catch(() => undefined);
+      void this.deleteExpiredFamilies(record.createdAt).catch(() => undefined);
     }
   }
 

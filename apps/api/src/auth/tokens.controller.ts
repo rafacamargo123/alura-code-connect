@@ -13,6 +13,7 @@ import {
   ApiNoContentResponse,
   ApiOkResponse,
   ApiTags,
+  ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
@@ -28,6 +29,10 @@ import {
 } from './tokens.schemas.js';
 
 @ApiTags('tokens')
+@ApiTooManyRequestsResponse({
+  description: 'Too many requests',
+  standardSchema: problemDetailsSchema,
+})
 @UseGuards(ThrottlerGuard)
 @Controller('tokens')
 export class TokensController {
@@ -80,6 +85,10 @@ function pickTokens({
 }
 
 @ApiTags('tokens')
+@ApiTooManyRequestsResponse({
+  description: 'Too many requests',
+  standardSchema: problemDetailsSchema,
+})
 @UseGuards(ThrottlerGuard)
 @Controller('token-refreshes')
 export class TokenRefreshesController {
@@ -110,6 +119,10 @@ export class TokenRefreshesController {
 }
 
 @ApiTags('tokens')
+@ApiTooManyRequestsResponse({
+  description: 'Too many requests',
+  standardSchema: problemDetailsSchema,
+})
 @UseGuards(ThrottlerGuard)
 @Controller('token-revocations')
 export class TokenRevocationsController {

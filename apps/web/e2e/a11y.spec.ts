@@ -1,12 +1,17 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
+import { firstPostPath, mockApi } from './support/mockApi.ts'
 
 // WCAG 2.x níveis A e AA (inclui 2.1 e 2.2 AA).
 const WCAG_AA_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 
 const pages = [
-  { name: 'Login', path: '/' },
+  { name: 'Login', path: '/login' },
   { name: 'Cadastro', path: '/cadastro' },
+  // Feed e detalhes são públicos; a API é simulada no navegador (ver support/mockApi.ts).
+  { name: 'Feed', path: '/' },
+  { name: 'Detalhes do post', path: firstPostPath },
+  { name: 'Sobre nós', path: '/sobre-nos' },
 ]
 
 const viewports = [
@@ -18,6 +23,7 @@ const viewports = [
 for (const { name, path } of pages) {
   for (const viewport of viewports) {
     test(`${name} (${viewport.name}) não tem violações WCAG AA`, async ({ page }) => {
+      await mockApi(page)
       await page.setViewportSize({ width: viewport.width, height: viewport.height })
       await page.goto(path)
       await page.waitForLoadState('networkidle')

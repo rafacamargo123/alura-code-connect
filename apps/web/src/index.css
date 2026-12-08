@@ -9,6 +9,7 @@
   --color-petrol: #132e35; /* Verde petróleo */
   --color-highlight-green: #81fe88; /* Verde destaque */
   --color-silver: #a8b0b2;
+  --color-light-gray: #bcbcbc; /* Cinza Claro */
 
   /* Papéis semânticos usados pelos componentes */
   --color-page: var(--color-graphite);
@@ -17,6 +18,9 @@
   --color-text: var(--color-offwhite);
   --color-primary: var(--color-highlight-green);
   --color-muted: var(--color-silver);
+  --color-danger: var(--color-red-400);
+
+  --shadow-editor: 0 16px 24px 0 rgb(0 0 0 / 0.24); /* $editor-shadow */
 
   --font-sans: 'Prompt', ui-sans-serif, system-ui, sans-serif;
 }

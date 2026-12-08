@@ -2,6 +2,7 @@ import { useState, type SubmitEvent } from 'react'
 import { ArrowRightIcon } from '../atoms/icons/ArrowRightIcon.tsx'
 import { Button } from '../atoms/Button.tsx'
 import { Checkbox } from '../atoms/Checkbox.tsx'
+import { FormError } from '../atoms/FormError.tsx'
 import { FormField } from '../molecules/FormField.tsx'
 import { FormHeader } from '../molecules/FormHeader.tsx'
 
@@ -13,10 +14,12 @@ export type SignupValues = {
 }
 
 type SignupFormProps = {
-  onSubmit?: (values: SignupValues) => void
+  onSubmit?: (values: SignupValues) => void | Promise<void>
+  submitting?: boolean
+  error?: string
 }
 
-export function SignupForm({ onSubmit }: SignupFormProps) {
+export function SignupForm({ onSubmit, submitting = false, error }: SignupFormProps) {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -24,7 +27,7 @@ export function SignupForm({ onSubmit }: SignupFormProps) {
 
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
-    onSubmit?.({ name, email, password, remember })
+    void onSubmit?.({ name, email, password, remember })
   }
 
   return (
@@ -57,6 +60,7 @@ export function SignupForm({ onSubmit }: SignupFormProps) {
           placeholder="******"
           autoComplete="new-password"
           required
+          minLength={8}
           value={password}
           onChange={(e) => setPassword(e.target.value)}
         />
@@ -67,8 +71,9 @@ export function SignupForm({ onSubmit }: SignupFormProps) {
           onChange={(e) => setRemember(e.target.checked)}
         />
       </div>
-      <Button type="submit" icon={<ArrowRightIcon />}>
-        Cadastrar
+      {error && <FormError>{error}</FormError>}
+      <Button type="submit" disabled={submitting} icon={<ArrowRightIcon />}>
+        {submitting ? 'Cadastrando...' : 'Cadastrar'}
       </Button>
     </form>
   )

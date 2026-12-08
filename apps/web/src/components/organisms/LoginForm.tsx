@@ -1,28 +1,31 @@
 import { useState, type SubmitEvent } from 'react'
 import { ArrowRightIcon } from '../atoms/icons/ArrowRightIcon.tsx'
 import { Button } from '../atoms/Button.tsx'
+import { FormError } from '../atoms/FormError.tsx'
 import { FormField } from '../molecules/FormField.tsx'
 import { FormHeader } from '../molecules/FormHeader.tsx'
 import { RememberForgotRow } from '../molecules/RememberForgotRow.tsx'
 
 export type LoginValues = {
-  identifier: string
+  email: string
   password: string
   remember: boolean
 }
 
 type LoginFormProps = {
-  onSubmit?: (values: LoginValues) => void
+  onSubmit?: (values: LoginValues) => void | Promise<void>
+  submitting?: boolean
+  error?: string
 }
 
-export function LoginForm({ onSubmit }: LoginFormProps) {
-  const [identifier, setIdentifier] = useState('')
+export function LoginForm({ onSubmit, submitting = false, error }: LoginFormProps) {
+  const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [remember, setRemember] = useState(false)
 
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
-    onSubmit?.({ identifier, password, remember })
+    void onSubmit?.({ email, password, remember })
   }
 
   return (
@@ -31,13 +34,14 @@ export function LoginForm({ onSubmit }: LoginFormProps) {
         <FormHeader title="Login" subtitle="Boas-vindas! Faça seu login." />
         <div className="flex flex-col gap-4">
           <FormField
-            id="identifier"
-            label="Email ou usuário"
-            placeholder="usuario123"
-            autoComplete="username"
+            id="email"
+            label="Email"
+            type="email"
+            placeholder="Digite seu email"
+            autoComplete="email"
             required
-            value={identifier}
-            onChange={(e) => setIdentifier(e.target.value)}
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
           />
           <div className="flex flex-col gap-2">
             <FormField
@@ -56,8 +60,9 @@ export function LoginForm({ onSubmit }: LoginFormProps) {
           </div>
         </div>
       </div>
-      <Button type="submit" icon={<ArrowRightIcon />}>
-        Login
+      {error && <FormError>{error}</FormError>}
+      <Button type="submit" disabled={submitting} icon={<ArrowRightIcon />}>
+        {submitting ? 'Entrando...' : 'Login'}
       </Button>
     </form>
   )

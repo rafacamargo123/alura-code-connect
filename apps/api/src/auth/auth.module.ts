@@ -1,15 +1,20 @@
 import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { AuthenticationModule } from '@nestjs/authentication';
+import { ThrottlerModule } from '@nestjs/throttler';
 import type { User } from '../users/user.entity.js';
 import { UsersModule } from '../users/users.module.js';
 import { JwtAuth } from './jwt-auth.provider.js';
-import { TokensController } from './tokens.controller.js';
+import { DrizzleRefreshTokenStore } from './refresh-token.store.js';
+import {
+  TokenRefreshesController,
+  TokenRevocationsController,
+  TokensController,
+} from './tokens.controller.js';
 
 declare module '@nestjs/authentication' {
   interface AuthenticationTypes {
     user: User;
-    refreshTokens: false;
   }
 }
 
@@ -27,12 +32,18 @@ export const JWT_AUDIENCE = 'code-connect-web';
           audience: JWT_AUDIENCE,
           ttl: '15m',
         },
-        refreshToken: false,
+        refreshToken: { ttl: '30d', absoluteTtl: '90d' },
       }),
     }),
+    // Brute-force protection for the public token endpoints (429 past the limit).
+    ThrottlerModule.forRoot([{ ttl: 60_000, limit: 30 }]),
     UsersModule,
   ],
-  controllers: [TokensController],
-  providers: [JwtAuth],
+  controllers: [
+    TokensController,
+    TokenRefreshesController,
+    TokenRevocationsController,
+  ],
+  providers: [JwtAuth, DrizzleRefreshTokenStore],
 })
 export class AuthModule {}

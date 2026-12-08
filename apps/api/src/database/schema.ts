@@ -4,6 +4,7 @@ import {
   foreignKey,
   index,
   integer,
+  jsonb,
   pgTable,
   primaryKey,
   text,
@@ -124,4 +125,40 @@ export const comments = pgTable(
       t.createdAt,
     ),
   ],
+);
+
+// Opaque refresh tokens (stored as SHA-256 hashes), rotated on every use.
+export const refreshTokens = pgTable(
+  'refresh_tokens',
+  {
+    id: text().primaryKey(),
+    familyId: text('family_id').notNull(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    familyExpiresAt: timestamp('family_expires_at', {
+      withTimezone: true,
+    }).notNull(),
+    usedAt: timestamp('used_at', { withTimezone: true }),
+    claims: jsonb().$type<Record<string, unknown>>(),
+  },
+  (t) => [
+    index('refresh_tokens_family_idx').on(t.familyId),
+    index('refresh_tokens_user_idx').on(t.userId),
+    index('refresh_tokens_family_expires_idx').on(t.familyExpiresAt),
+  ],
+);
+
+// A revoked family stays revoked even for tokens saved after the revocation.
+export const revokedRefreshFamilies = pgTable(
+  'revoked_refresh_families',
+  {
+    familyId: text('family_id').primaryKey(),
+    familyExpiresAt: timestamp('family_expires_at', {
+      withTimezone: true,
+    }).notNull(),
+  },
+  (t) => [index('revoked_refresh_families_expires_idx').on(t.familyExpiresAt)],
 );

@@ -9,6 +9,8 @@ export type User = {
 
 export type TokenResponse = {
   accessToken: string
+  /** Opaco e de uso único; renova a sessão em `POST /v1/token-refreshes`. */
+  refreshToken: string
   /** Validade em segundos. */
   expiresIn: number
 }

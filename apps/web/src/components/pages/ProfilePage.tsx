@@ -4,8 +4,10 @@ import { useFetch } from '../../hooks/useFetch.ts'
 import { ApiError } from '../../services/http.ts'
 import { listPosts, type PostInteraction } from '../../services/postsService.ts'
 import { getUserProfile } from '../../services/usersService.ts'
+import { buttonClasses } from '../atoms/buttonClasses.ts'
 import { Pagination } from '../molecules/Pagination.tsx'
-import { tabId, Tabs } from '../molecules/Tabs.tsx'
+import { tabId } from '../molecules/tabId.ts'
+import { Tabs } from '../molecules/Tabs.tsx'
 import { FollowButton } from '../organisms/FollowButton.tsx'
 import { PostGrid } from '../organisms/PostGrid.tsx'
 import { ProfileHeader } from '../organisms/ProfileHeader.tsx'
@@ -86,10 +88,7 @@ export function ProfilePage() {
   }
 
   const action = isOwn ? (
-    <Link
-      to="/perfil/editar"
-      className="rounded-lg border border-mid-gray px-4 py-3 text-lg font-semibold text-mid-gray transition hover:brightness-110"
-    >
+    <Link to="/perfil/editar" className={buttonClasses({ variant: 'neutral', size: 'compact', fullWidth: false })}>
       Editar perfil
     </Link>
   ) : (

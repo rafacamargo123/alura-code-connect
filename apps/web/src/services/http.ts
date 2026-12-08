@@ -114,7 +114,7 @@ http.interceptors.request.use(async (config) => {
   return config
 })
 
-type RetryableConfig = InternalAxiosRequestConfig & { _retried?: boolean }
+type RetryableConfig = InternalAxiosRequestConfig & { _retried?: boolean; _sessionLost?: boolean }
 
 http.interceptors.response.use(
   (response) => response,
@@ -136,6 +136,8 @@ http.interceptors.response.use(
         config.headers.set('Authorization', `Bearer ${token}`)
         return http.request(config)
       }
+      // Refresh recusado: refreshSession já limpou a sessão e avisou o handler.
+      config._sessionLost = true
     }
     if (!response) {
       throw new ApiError({ status: null, title: 'Network Error', detail: error.message })
@@ -144,8 +146,9 @@ http.interceptors.response.use(
     // Só trata como sessão expirada se a requisição levava token (401 do login é credencial inválida).
     if (response.status === 401 && error.config?.headers.has('Authorization')) {
       tokenStorage.clear()
-      // Se o refresh falhou, o handler já rodou em refreshSession.
-      if (!config?._retried) unauthorizedHandler?.()
+      // Só pula o handler se o refresh falhou (ele já rodou em refreshSession). Se o refresh funcionou e a
+      // requisição repetida voltou 401 de novo, a sessão acaba aqui e o handler precisa avisar a UI.
+      if (!config?._sessionLost) unauthorizedHandler?.()
     }
     throw new ApiError({
       status: response.status,

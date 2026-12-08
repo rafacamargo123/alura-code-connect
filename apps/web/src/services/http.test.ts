@@ -139,6 +139,32 @@ describe('http', () => {
       expect(seen).toEqual(['Bearer rejected', 'Bearer fresh'])
     })
 
+    it('notifies when the refresh works but the retried request is still refused (401)', async () => {
+      const onUnauthorized = vi.fn()
+      setUnauthorizedHandler(onUnauthorized)
+      tokenStorage.set({ accessToken: 'rejected', refreshToken: 'r1', expiresIn: 900 }, true)
+      plainHttp.defaults.adapter = (config) =>
+        ok(config, { accessToken: 'fresh', refreshToken: 'r2', expiresIn: 900 })
+      respondWith(401, { title: 'Unauthorized', status: 401 })
+
+      await expect(http.get('/v1/users/me')).rejects.toMatchObject({ status: 401 })
+
+      expect(onUnauthorized).toHaveBeenCalledOnce()
+      expect(tokenStorage.getRefreshToken()).toBeNull()
+    })
+
+    it('notifies only once when the refresh is refused after a server 401', async () => {
+      const onUnauthorized = vi.fn()
+      setUnauthorizedHandler(onUnauthorized)
+      tokenStorage.set({ accessToken: 'rejected', refreshToken: 'r1', expiresIn: 900 }, true)
+      plainHttp.defaults.adapter = (config) => rejectWith(config, 401)
+      respondWith(401, { title: 'Unauthorized', status: 401 })
+
+      await expect(http.get('/v1/users/me')).rejects.toMatchObject({ status: 401 })
+
+      expect(onUnauthorized).toHaveBeenCalledOnce()
+    })
+
     it('keeps the session when the refresh fails for network reasons', async () => {
       const onUnauthorized = vi.fn()
       setUnauthorizedHandler(onUnauthorized)

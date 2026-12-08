@@ -66,7 +66,13 @@ export class PostsService {
       description: row.description,
       thumbnailUrl: row.thumbnailKey ? this.disk.url(row.thumbnailKey) : null,
       tags: row.tags,
-      author: row.author,
+      author: {
+        id: row.author.id,
+        name: row.author.name,
+        avatarUrl: row.author.avatarKey
+          ? this.disk.url(row.author.avatarKey)
+          : null,
+      },
       likeCount: row.likeCount,
       commentCount: row.commentCount,
       shareCount: row.shareCount,

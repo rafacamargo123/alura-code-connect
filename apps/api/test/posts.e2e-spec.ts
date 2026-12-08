@@ -404,4 +404,45 @@ describe('Posts (e2e)', () => {
         .expect(401);
     });
   });
+
+  describe('GET /v1/posts by author', () => {
+    it('filters by author and by posts that have likes or shares', async () => {
+      const julio = await signUp('julio');
+      const ana = await signUp('ana');
+      const me = await http()
+        .get('/v1/users/me')
+        .auth(julio, { type: 'bearer' })
+        .expect(200);
+      const liked = await createPost(julio, {
+        title: 'Curtido',
+        description: 'x',
+      });
+      const shared = await createPost(julio, {
+        title: 'Compartilhado',
+        description: 'x',
+      });
+      await createPost(julio, { title: 'Ignorado', description: 'x' });
+      await createPost(ana, { title: 'Da Ana', description: 'x' });
+      await http()
+        .put(`/v1/posts/${liked.body.id}/like`)
+        .auth(ana, { type: 'bearer' })
+        .expect(204);
+      await http().post(`/v1/posts/${shared.body.id}/shares`).expect(204);
+
+      const titles = async (query: string) =>
+        (await http().get(`/v1/posts?${query}`).expect(200)).body.data.map(
+          (p: { title: string }) => p.title,
+        );
+
+      expect(await titles(`author=${me.body.id}`)).toHaveLength(3);
+      expect(await titles(`author=${me.body.id}&has=likes`)).toEqual([
+        'Curtido',
+      ]);
+      expect(await titles(`author=${me.body.id}&has=shares`)).toEqual([
+        'Compartilhado',
+      ]);
+      await http().get('/v1/posts?author=nope').expect(422);
+      await http().get('/v1/posts?has=comments').expect(422);
+    });
+  });
 });

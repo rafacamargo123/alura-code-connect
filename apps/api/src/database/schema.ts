@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  check,
   customType,
   foreignKey,
   index,
@@ -24,10 +25,34 @@ export const users = pgTable('users', {
   // Stored lowercase (see UsersRepository); UNIQUE also settles concurrent sign-ups.
   email: text().notNull().unique(),
   passwordHash: text('password_hash').notNull(),
+  bio: text(),
+  // Object key in the S3 bucket; null when the user has no avatar.
+  avatarKey: text('avatar_key'),
   createdAt: timestamp('created_at', { withTimezone: true })
     .notNull()
     .defaultNow(),
 });
+
+// `followerId` follows `followeeId`; the followee's "connections" are their followers.
+export const follows = pgTable(
+  'follows',
+  {
+    followerId: uuid('follower_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    followeeId: uuid('followee_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.followerId, t.followeeId] }),
+    index('follows_followee_idx').on(t.followeeId),
+    check('follows_no_self_follow', sql`${t.followerId} <> ${t.followeeId}`),
+  ],
+);
 
 export const posts = pgTable(
   'posts',

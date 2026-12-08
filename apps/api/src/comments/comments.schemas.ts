@@ -13,7 +13,11 @@ export const createCommentSchema = z.object({
 
 export type CreateCommentInput = z.infer<typeof createCommentSchema>;
 
-const authorSchema = z.object({ id: z.uuid(), name: z.string() });
+const authorSchema = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  avatarUrl: z.string().nullable(),
+});
 
 const replySchema = z.object({
   id: z.uuid(),

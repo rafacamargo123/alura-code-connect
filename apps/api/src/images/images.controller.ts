@@ -1,8 +1,5 @@
 import {
   Controller,
-  FileTypeValidator,
-  MaxFileSizeValidator,
-  ParseFilePipe,
   Post,
   Res,
   UnprocessableEntityException,
@@ -25,8 +22,9 @@ import type { Response } from 'express';
 import { z } from 'zod';
 import { problemDetailsSchema } from '../common/problem-details.js';
 import { ImageProcessor } from './image-processor.service.js';
+import { imageFilePipe, MAX_IMAGE_BYTES } from './image-file.pipe.js';
 
-export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+export { MAX_IMAGE_BYTES };
 
 const imageResponseSchema = z.object({ key: z.string(), url: z.string() });
 
@@ -62,15 +60,7 @@ export class ImagesController {
     FileInterceptor('file', { limits: { fileSize: MAX_IMAGE_BYTES } }),
   )
   async upload(
-    @UploadedFile(
-      new ParseFilePipe({
-        errorHttpStatusCode: 422,
-        validators: [
-          new MaxFileSizeValidator({ maxSize: MAX_IMAGE_BYTES }),
-          new FileTypeValidator({ fileType: /^image\/(png|jpeg|webp)$/ }),
-        ],
-      }),
-    )
+    @UploadedFile(imageFilePipe())
     file: Express.Multer.File,
     @Res({ passthrough: true }) res: Response,
   ): Promise<z.infer<typeof imageResponseSchema>> {

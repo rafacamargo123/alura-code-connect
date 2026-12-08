@@ -47,7 +47,11 @@ describe('PostsRepository', () => {
 
     const post = await posts.findById(id);
 
-    expect(post?.author).toEqual({ id: authorId, name: 'Julio' });
+    expect(post?.author).toEqual({
+      id: authorId,
+      name: 'Julio',
+      avatarKey: null,
+    });
     expect(post?.tags.map((t) => t.slug).sort()).toEqual([
       'front-end',
       'react',
@@ -149,5 +153,36 @@ describe('PostsRepository', () => {
     await posts.incrementShares(id);
 
     expect((await posts.findById(id))?.shareCount).toBe(2);
+  });
+
+  it('filters by author', async () => {
+    await create('Do Julio');
+    await posts.create(otherId, {
+      title: 'Da Ana',
+      description: 'Descrição',
+      tags: [],
+    });
+
+    const { rows, total } = await posts.list(query({ author: otherId }));
+
+    expect(rows.map((r) => r.title)).toEqual(['Da Ana']);
+    expect(total).toBe(1);
+  });
+
+  it('keeps only liked posts with has=likes and shared posts with has=shares', async () => {
+    const liked = await create('Curtido');
+    const shared = await create('Compartilhado');
+    await create('Ignorado');
+    await posts.like(liked, otherId);
+    await posts.incrementShares(shared);
+
+    const likes = await posts.list(query({ has: 'likes' }));
+    const shares = await posts.list(query({ has: 'shares' }));
+    const mine = await posts.list(query({ has: 'likes', author: otherId }));
+
+    expect(likes.rows.map((r) => r.title)).toEqual(['Curtido']);
+    expect(shares.rows.map((r) => r.title)).toEqual(['Compartilhado']);
+    expect(likes.total).toBe(1);
+    expect(mine.rows).toEqual([]);
   });
 });

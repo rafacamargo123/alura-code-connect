@@ -1,5 +1,5 @@
 /**
- * Fills the database with mock users, posts, tags, likes and comments, and uploads the
+ * Fills the database with mock users (with bios and followers), posts, tags, likes and comments, and uploads the
  * sample thumbnails to S3. Safe to re-run: it replaces what a previous run created.
  *
  *   pnpm api:db:seed
@@ -10,7 +10,15 @@ import { fakerPT_BR as faker } from '@faker-js/faker';
 import { S3Disk } from '@nestjs/storage';
 import { like } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/node-postgres';
-import { comments, postLikes, postTags, posts, tags, users } from './schema.js';
+import {
+  comments,
+  follows,
+  postLikes,
+  postTags,
+  posts,
+  tags,
+  users,
+} from './schema.js';
 import { slugify } from '../posts/posts.schemas.js';
 
 if (process.env.NODE_ENV === 'production') {
@@ -35,6 +43,15 @@ const AUTHORS = [
   'marcela.lins',
   'ana',
   'rafael',
+];
+
+const BIOS = [
+  'Desenvolvedor front-end apaixonado por acessibilidade e design systems.',
+  'Back-end com Node.js e PostgreSQL. Gosto de APIs bem desenhadas.',
+  'Full stack em busca de projetos open source para contribuir.',
+  'Designer que aprendeu a programar. Compartilho o que construo.',
+  'Estudando React e TypeScript todos os dias. Feedbacks são bem-vindos!',
+  'Tech lead, mentora e eterna aprendiz de CSS.',
 ];
 
 const TAGS = [
@@ -160,13 +177,29 @@ async function main() {
   const authors = await db
     .insert(users)
     .values(
-      AUTHORS.map((name) => ({
+      AUTHORS.map((name, i) => ({
         name,
+        bio: BIOS[i % BIOS.length],
         email: `${name}${SEED_EMAIL_DOMAIN}`,
         passwordHash,
       })),
     )
     .returning({ id: users.id });
+
+  // Everyone follows a random subset of the others (never themselves).
+  await db.insert(follows).values(
+    authors.flatMap((follower) =>
+      faker.helpers
+        .arrayElements(
+          authors.filter((a) => a.id !== follower.id),
+          { min: 1, max: authors.length - 1 },
+        )
+        .map((followee) => ({
+          followerId: follower.id,
+          followeeId: followee.id,
+        })),
+    ),
+  );
 
   const tagRows = await db
     .insert(tags)
